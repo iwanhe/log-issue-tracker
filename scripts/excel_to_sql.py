@@ -3,6 +3,7 @@
 Buat script impor data dari TimeSheet__Log_Issue.xlsx ke tabel APX_LIT_* (REQ-6.1).
 
     python3 scripts/excel_to_sql.py <file.xlsx> [output.sql] [--project CPX] [--project-name "..."]
+                                    [--only testing|kcsi|timesheet]
 
 Pemetaan (Blueprint BR-05):
   Log Issue Testing : B Module, C Form, D Log Issue, E Testing Date, F Status,
@@ -121,6 +122,8 @@ def main(argv):
         proj = argv[argv.index("--project") + 1].upper()
     if "--project-name" in argv:
         proj_name = argv[argv.index("--project-name") + 1]
+    only = argv[argv.index("--only") + 1].lower() if "--only" in argv else None
+    use = lambda sheet: only is None or only == sheet
 
     wb = openpyxl.load_workbook(src, data_only=True)
     leg = wb["Legend"]
@@ -130,7 +133,8 @@ def main(argv):
     issues = []   # dict rows
     # ---- Log Issue Testing
     ws = wb["Log Issue Testing"]
-    rows = [r for r in range(2, ws.max_row + 1) if txt(ws["D%d" % r].value) and txt(ws["A%d" % r].value).lower() != "sample"]
+    rows = [r for r in range(2, ws.max_row + 1) if use("testing")
+            and txt(ws["D%d" % r].value) and txt(ws["A%d" % r].value).lower() != "sample"]
     logd = resolve_column([ws["E%d" % r].value for r in rows])
     closed = resolve_column([ws["I%d" % r].value for r in rows])
     for k, r in enumerate(rows):
@@ -145,7 +149,7 @@ def main(argv):
                            log=logd[k], start=None, due=None, close=closed[k] if st == "CLOSED" else None))
     # ---- Log Issue - KCSI
     ws = wb["Log Issue - KCSI"]
-    rows = [r for r in range(4, ws.max_row + 1) if txt(ws["H%d" % r].value)]
+    rows = [r for r in range(4, ws.max_row + 1) if use("kcsi") and txt(ws["H%d" % r].value)]
     logd = resolve_column([ws["K%d" % r].value for r in rows])
     startd = resolve_column([ws["L%d" % r].value for r in rows])
     dued = resolve_column([ws["M%d" % r].value for r in rows])
@@ -187,7 +191,7 @@ def main(argv):
     # ---- Timesheet Progress
     tasks = []
     ws = wb["Timesheet Progress"]
-    for r in range(2, ws.max_row + 1):
+    for r in range(2, ws.max_row + 1 if use("timesheet") else 2):
         if not txt(ws["C%d" % r].value) or txt(ws["A%d" % r].value).lower() == "sample":
             continue
         mod = txt(ws["B%d" % r].value) or modules[0]
@@ -270,7 +274,7 @@ begin
     w("-- Lewati bila sudah pernah diimpor")
     w("declare l_cnt pls_integer; begin")
     w("   select count(*) into l_cnt from apx_lit_issues i join apx_lit_projects p on p.project_id = i.project_id")
-    w("    where p.project_code = %s and i.remarks like '%%[Impor Excel:%%';" % q(proj))
+    w("    where p.project_code = %s and i.remarks like '%%[Impor Excel:%s%%';" % (q(proj), {"kcsi": " Log Issue - KCSI", "testing": " Log Issue Testing"}.get(only, "")))
     w("   if l_cnt > 0 then raise_application_error(-20399, 'Data Excel sudah pernah diimpor ke proyek %s (' || l_cnt || ' issue).'); end if;" % proj)
     w("end;")
     w("/")
