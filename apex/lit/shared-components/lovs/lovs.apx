@@ -357,3 +357,23 @@ lov issue-notes (
         display: D
     }
 )
+
+lov issue-notes-note-type (
+    name: ISSUE_NOTES_NOTE_TYPE
+    source {
+        location: staticValues
+    }
+
+    entry comment (
+        sequence: 10
+        display: Komentar
+        return: COMMENT
+    )
+
+    entry system (
+        sequence: 20
+        display: Sistem
+        return: SYSTEM
+    )
+
+)

@@ -443,7 +443,8 @@ class Legacy:
         o.raw("begin\nnull;\nend;\n/")
 
     # ------------------------------------------------------------- page parts
-    def page(self, no, name, alias, group, scheme, modal=False, help_text=None, step_title=None, width=None):
+    def page(self, no, name, alias, group, scheme, modal=False, help_text=None, step_title=None, width=None,
+             js_onload=None, inline_css=None):
         o = self.o
         o.prompt("pages/page_%05d" % no)
         o.raw("begin")
@@ -456,6 +457,8 @@ class Legacy:
             ("p_autocomplete_on_off", "OFF"),
             ("p_group_id", Ref(self.group_id[group]) if group in self.group_id else None),
             ("p_step_template", self.t("page/modal_dialog") if modal else None),
+            ("p_javascript_code_onload", js_onload),
+            ("p_inline_css", inline_css),
             ("p_page_template_options", "#DEFAULT#"),
             ("p_required_role", self.scheme(scheme) if scheme else None),
             ("p_dialog_width", width if modal else None),
@@ -581,6 +584,9 @@ class Legacy:
         return rid
 
     # ------------------------------------------------------------- pages
+    def chat_children(self, e):
+        return [k for k in self.a.entities if k.parent and k.parent["entity"] == e.name and k.raw.get("chat")]
+
     def list_cols(self, e):
         cols = [{"name": e.pk, "label": "ID", "type": "number", "hidden": True}]
         for c in e.columns:
@@ -604,7 +610,13 @@ class Legacy:
         self.page(e.list_page, e.label_plural, e.list_alias, e.group, e.view_auth, help_text=e.help)
         self.breadcrumb_region()
         cols = self.list_cols(e)
-        sql = "select " + "\n      ,".join(c["name"].lower() for c in cols) + "\n  from %s_v" % e.table
+        exprs = [c["name"].lower() for c in cols]
+        for k in self.chat_children(e):
+            # REQ-4.17: jumlah pesan diskusi (komentar, tanpa pesan sistem)
+            cols.append({"name": "DISKUSI", "label": "Diskusi", "type": "number"})
+            exprs.append("(select count(*) from %s n where n.%s = t.%s and n.note_type = 'COMMENT') diskusi"
+                         % (k.table, k.parent["column"].lower(), e.pk.lower()))
+        sql = "select " + "\n      ,".join(exprs) + "\n  from %s_v t" % e.table
         link = "f?p=&APP_ID.:%d:&APP_SESSION.::&DEBUG.:RP:P%d_%s:\\#%s#\\" % (e.form_page, e.form_page, e.pk, e.pk)
         btn = []
         if "add" in e.operations:
@@ -795,7 +807,10 @@ class Legacy:
         w = e.workspace
         pg = w["page"]
         kids = [c for c in a.entities if c.parent and c.parent["entity"] == e.name]
-        self.page(pg, w["label"], w.get("alias") or specmod.kebab(w["label"]), e.group, e.view_auth)
+        chats = [k for k in kids if k.raw.get("chat")]
+        js, css = self.chat_assets(pg, chats[0]) if chats else (None, None)
+        self.page(pg, w["label"], w.get("alias") or specmod.kebab(w["label"]), e.group, e.view_auth,
+                  js_onload=js, inline_css=css)
         self.breadcrumb_region()
         o = self.o
         sel = "P%d_%s" % (pg, e.pk)
@@ -866,6 +881,9 @@ class Legacy:
             ("p_attribute_01", "N"), ("p_attribute_02", "HTML")])
         refresh = [hdr]
         for k in kids:
+            if k.raw.get("chat"):
+                refresh.append(self.chat_region(e, k, pg, sel, right))
+                continue
             kc = [{"name": k.pk, "hidden": True}]
             first = True
             for c in k.columns:
@@ -905,6 +923,142 @@ class Legacy:
         refresh.append(lst)
         self.refresh_on_dialog_close(refresh)
         self.end_page()
+
+    # ------------------------------------------------------------- diskusi (REQ-4.13, 4.14, 4.16)
+    def chat_assets(self, pg, k):
+        cfg = k.raw["chat"]
+        sec = int(cfg.get("refresh_seconds", 20))
+        js = """// Diskusi issue: auto-refresh, Ctrl+Enter untuk kirim, gulir ke pesan terakhir (REQ-4.14)
+(function ($) {
+   var chat = $('#lit-chat');
+   if (!chat.length) { return; }
+   function toBottom() {
+      var body = chat.find('.t-Region-body');
+      body.scrollTop(body.prop('scrollHeight'));
+   }
+   chat.on('apexafterrefresh', toBottom);
+   toBottom();
+   setInterval(function () {
+      if (!document.hidden && $('#lit-chat').length) { apex.region('lit-chat').refresh(); }
+   }, %d);
+   $('#P%d_NEW_NOTE').on('keydown', function (e) {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); $('#lit-send').trigger('click'); }
+   });
+})(apex.jQuery);""" % (sec * 1000, pg)
+        css = """#lit-chat .t-Region-body { max-height: 460px; overflow-y: auto; }
+#lit-chat .t-Comments-comment { white-space: pre-wrap; word-break: break-word; }
+#lit-chat .lit-chat-item.is-system .t-Comments-comment { font-style: italic; opacity: .85; }
+#lit-chat .lit-chat-item.is-mine .t-Comments-comment { background-color: var(--ut-palette-primary-alt, #e8f1fb); }
+#lit-chat .t-Comments-actions .t-Button { padding: 0 4px; }
+#lit-compose .t-Form-inputContainer textarea { min-height: 64px; }"""
+        return js, css
+
+    def chat_region(self, e, k, pg, sel, parent):
+        a = self.a
+        o = self.o
+        cfg = k.raw["chat"]
+        view = cfg["view"].lower()
+        view = view if view.startswith(a.prefix) else "%s_%s" % (a.prefix, view)
+        cols = ["COMMENT_MODIFIERS", "ICON_MODIFIER", "USER_ICON", "USER_NAME", "COMMENT_DATE", "ACTIONS",
+                "COMMENT_TEXT", "ATTRIBUTE_1", "ATTRIBUTE_2", "ATTRIBUTE_3", "ATTRIBUTE_4"]
+        sql = ("select " + "\n      ,".join(c.lower() for c in cols)
+               + "\n  from %s\n where %s = :%s\n order by created_on, %s" % (view, k.parent["column"].lower(), sel, k.pk.lower()))
+        rid = self.id()
+        o.call("wwv_flow_imp_page.create_report_region", [
+            ("p_id", Ref(rid)), ("p_name", "Diskusi"), ("p_parent_plug_id", Ref(parent)),
+            ("p_region_name", "lit-chat"), ("p_template", self.t("region/standard")), ("p_display_sequence", 30),
+            ("p_icon_css_classes", "fa-comments-o"),
+            ("p_region_template_options", "#DEFAULT#:t-Region--scrollBody"),
+            ("p_component_template_options", "#DEFAULT#:t-Comments--chat"),
+            ("p_display_point", "BODY"), ("p_source", sql), ("p_source_type", "NATIVE_SQL_REPORT"),
+            ("p_query_type", "SQL"), ("p_display_when_condition", sel), ("p_display_condition_type", "ITEM_IS_NOT_NULL"),
+            ("p_ajax_enabled", "Y"), ("p_lazy_loading", False),
+            ("p_query_row_template", self.t("report/comments")), ("p_query_num_rows", 500),
+            ("p_query_options", "DERIVED_REPORT_COLUMNS"),
+            ("p_query_no_data_found", "Belum ada diskusi. Tulis pesan pertama di bawah."),
+            ("p_query_num_rows_type", "NEXT_PREVIOUS_LINKS"), ("p_pagination_display_position", "BOTTOM_RIGHT"),
+            ("p_csv_output", "N"), ("p_prn_output", "N"), ("p_sort_null", "L"), ("p_plug_query_strip_html", "N")])
+        for i, c in enumerate(cols, 1):
+            o.call("wwv_flow_imp_page.create_report_columns", [
+                ("p_id", Ref(self.id())), ("p_query_column_id", i), ("p_column_alias", c),
+                ("p_column_display_sequence", i * 10), ("p_column_heading", c.replace("_", " ").title()),
+                ("p_use_as_row_header", "N"), ("p_heading_alignment", "LEFT"), ("p_disable_sort_column", "Y"),
+                # USER_ICON & ACTIONS: HTML buatan view (tanpa input user); lainnya di-escape APEX
+                ("p_display_as", "WITHOUT_MODIFICATION" if c in ("USER_ICON", "ACTIONS") else None),
+                ("p_derived_column", "N"), ("p_include_in_export", "N")])
+        # kotak ketik
+        comp = self.id()
+        o.call("wwv_flow_imp_page.create_page_plug", [
+            ("p_id", Ref(comp)), ("p_plug_name", "Tulis Pesan"), ("p_region_name", "lit-compose"),
+            ("p_parent_plug_id", Ref(parent)), ("p_region_template_options", "#DEFAULT#:t-Region--hideHeader:t-Region--noBorder"),
+            ("p_plug_template", self.t("region/standard")), ("p_plug_display_sequence", 40),
+            ("p_plug_display_condition_type", "ITEM_IS_NOT_NULL"), ("p_plug_display_when_condition", sel),
+            ("p_plug_required_role", self.scheme(k.auth)),
+            ("p_attribute_01", "N"), ("p_attribute_02", "HTML")])
+        note = "P%d_NEW_NOTE" % pg
+        o.call("wwv_flow_imp_page.create_page_item", [
+            ("p_id", Ref(self.id())), ("p_name", note), ("p_item_sequence", 10), ("p_item_plug_id", Ref(comp)),
+            ("p_prompt", "Tulis pesan (Ctrl+Enter untuk kirim)"), ("p_display_as", "NATIVE_TEXTAREA"),
+            ("p_cSize", 60), ("p_cMaxlength", 4000), ("p_cHeight", 3), ("p_colspan", 10),
+            ("p_field_template", self.t("label/optional_floating")), ("p_item_template_options", "#DEFAULT#"),
+            ("p_is_persistent", "N"), ("p_attribute_01", "Y"), ("p_attribute_02", "N"), ("p_attribute_03", "N"),
+            ("p_attribute_04", "BOTH")])
+        send = self.id()
+        o.call("wwv_flow_imp_page.create_page_button", [
+            ("p_id", Ref(send)), ("p_button_sequence", 20), ("p_button_plug_id", Ref(comp)), ("p_button_name", "KIRIM"),
+            ("p_button_static_id", "lit-send"), ("p_button_action", "DEFINED_BY_DA"),
+            ("p_button_template_options", "#DEFAULT#:t-Button--iconLeft:t-Button--stretch"),
+            ("p_button_template_id", self.t("button/text_with_icon")), ("p_button_is_hot", "Y"),
+            ("p_button_image_alt", "Kirim"), ("p_button_position", "BODY"), ("p_icon_css_classes", "fa-send"),
+            ("p_grid_new_row", "N"), ("p_grid_new_column", "Y"), ("p_grid_column_span", 2)])
+        # DA kirim: simpan (AJAX) -> kosongkan -> refresh
+        ev = self.id()
+        o.call("wwv_flow_imp_page.create_page_da_event", [
+            ("p_id", Ref(ev)), ("p_name", "Kirim pesan"), ("p_event_sequence", 20),
+            ("p_triggering_element_type", "BUTTON"), ("p_triggering_button_id", Ref(send)),
+            ("p_bind_type", "bind"), ("p_execution_type", "IMMEDIATE"), ("p_bind_event_type", "click")])
+        o.call("wwv_flow_imp_page.create_page_da_action", [
+            ("p_id", Ref(self.id())), ("p_event_id", Ref(ev)), ("p_event_result", "TRUE"), ("p_action_sequence", 10),
+            ("p_execute_on_page_init", "N"), ("p_action", "NATIVE_EXECUTE_PLSQL_CODE"),
+            ("p_attribute_01", "declare\n   l_id number;\nbegin\n   l_id := %s(:%s, :%s);\nend;" % (cfg["post"], sel, note)),
+            ("p_attribute_02", "%s,%s" % (sel, note)), ("p_attribute_05", "PLSQL"), ("p_wait_for_result", "Y")])
+        o.call("wwv_flow_imp_page.create_page_da_action", [
+            ("p_id", Ref(self.id())), ("p_event_id", Ref(ev)), ("p_event_result", "TRUE"), ("p_action_sequence", 20),
+            ("p_execute_on_page_init", "N"), ("p_action", "NATIVE_CLEAR"),
+            ("p_affected_elements_type", "ITEM"), ("p_affected_elements", note)])
+        o.call("wwv_flow_imp_page.create_page_da_action", [
+            ("p_id", Ref(self.id())), ("p_event_id", Ref(ev)), ("p_event_result", "TRUE"), ("p_action_sequence", 30),
+            ("p_execute_on_page_init", "N"), ("p_action", "NATIVE_REFRESH"),
+            ("p_affected_elements_type", "REGION"), ("p_affected_region_id", Ref(rid))])
+        # hapus pesan sendiri (AJAX callback; aturan dicek di trigger)
+        proc = self.id()
+        o.call("wwv_flow_imp_page.create_page_process", [
+            ("p_id", Ref(proc)), ("p_process_sequence", 10), ("p_process_point", "ON_DEMAND"),
+            ("p_process_type", "NATIVE_PLSQL"), ("p_process_name", "DELETE_NOTE"),
+            ("p_process_sql_clob", "begin\n   %s(to_number(apex_application.g_x01));\n"
+                                   "   apex_json.open_object;\n   apex_json.write('ok', true);\n   apex_json.close_object;\nend;" % cfg["delete"]),
+            ("p_process_clob_language", "PLSQL"), ("p_security_scheme", self.scheme(k.auth)), ("p_internal_uid", proc)])
+        ev2 = self.id()
+        o.call("wwv_flow_imp_page.create_page_da_event", [
+            ("p_id", Ref(ev2)), ("p_name", "Hapus pesan"), ("p_event_sequence", 30),
+            ("p_triggering_element_type", "JQUERY_SELECTOR"), ("p_triggering_element", ".js-lit-delete-note"),
+            ("p_bind_type", "live"), ("p_bind_delegate_to_selector", "#lit-chat"),
+            ("p_execution_type", "IMMEDIATE"), ("p_bind_event_type", "click")])
+        o.call("wwv_flow_imp_page.create_page_da_action", [
+            ("p_id", Ref(self.id())), ("p_event_id", Ref(ev2)), ("p_event_result", "TRUE"), ("p_action_sequence", 10),
+            ("p_execute_on_page_init", "N"), ("p_action", "NATIVE_JAVASCRIPT_CODE"),
+            ("p_attribute_01", """var id = $(this.triggeringElement).data('note-id');
+apex.message.confirm('Hapus pesan ini?', function (ok) {
+   if (!ok) { return; }
+   apex.server.process('DELETE_NOTE', { x01: id }).done(function () {
+      apex.region('lit-chat').refresh();
+   }).fail(function (jqXHR) {
+      var msg = (jqXHR.responseJSON && jqXHR.responseJSON.error) || 'Pesan tidak dapat dihapus.';
+      apex.message.clearErrors();
+      apex.message.showErrors([{ type: 'error', location: 'page', message: msg, unsafe: true }]);
+   });
+});""")])
+        return rid
 
     def report_page(self, r):
         self.page(r.page, r.title, r.alias, r.group, r.auth, help_text=r.help)

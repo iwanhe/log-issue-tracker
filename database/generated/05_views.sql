@@ -136,6 +136,7 @@ select t.note_id
       ,t.note_date
       ,t.note_by
       ,t.note_text
+      ,t.note_type
       ,t.created_by
       ,t.created_on
       ,t.updated_by

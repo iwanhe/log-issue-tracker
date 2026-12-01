@@ -196,11 +196,13 @@ create table apx_lit_issue_notes (
   ,note_date date default trunc(sysdate) not null
   ,note_by varchar2(100)
   ,note_text varchar2(4000) not null
+  ,note_type varchar2(20) default 'COMMENT' not null
   ,created_by varchar2(255)
   ,created_on date
   ,updated_by varchar2(255)
   ,updated_on date
   ,constraint apx_lit_issue_notes_pk primary key (note_id)
+  ,constraint apx_lit_issue_notes_ck1 check (note_type in ('COMMENT', 'SYSTEM'))
 );
 
 -- foreign keys & index
@@ -1054,6 +1056,7 @@ select t.note_id
       ,t.note_date
       ,t.note_by
       ,t.note_text
+      ,t.note_type
       ,t.created_by
       ,t.created_on
       ,t.updated_by
@@ -1156,6 +1159,51 @@ create or replace package apx_lit_issue_pkg as
     * @return TRUE bila mode impor aktif
     */
    function import_mode return boolean;
+
+   /** Batas waktu (menit) pengirim boleh mengubah/menghapus pesan diskusi (REQ-4.16). */
+   k_edit_window_min constant pls_integer := 15;
+
+   /**
+    * Kirim pesan diskusi ke issue (REQ-4.13). Dipanggil dari halaman 312 (AJAX).
+    * @param p_issue_id  id issue
+    * @param p_text      isi pesan (spasi di awal/akhir dibuang)
+    * @return note_id pesan baru
+    * @throws -20310  pesan kosong
+    */
+   function post_note (
+      p_issue_id in number
+     ,p_text     in varchar2
+   ) return number;
+
+   /**
+    * Hapus pesan diskusi (REQ-4.16). Aturan dicek trigger apx_lit_issue_notes_rule_trg.
+    * @param p_note_id  id pesan
+    */
+   procedure delete_note (
+      p_note_id in number
+   );
+
+   /**
+    * Cek user aktif boleh mengubah/menghapus pesan (REQ-4.16).
+    * @param p_note_type   COMMENT | SYSTEM
+    * @param p_created_by  pengirim
+    * @param p_created_on  waktu kirim
+    * @return 'Y' atau 'N'
+    */
+   function can_modify_yn (
+      p_note_type  in varchar2
+     ,p_created_by in varchar2
+     ,p_created_on in date
+   ) return varchar2;
+
+   /**
+    * Label status issue untuk pesan sistem.
+    * @param p_status  kode status
+    * @return label
+    */
+   function status_label (
+      p_status in varchar2
+   ) return varchar2;
 end apx_lit_issue_pkg;
 /
 
@@ -1168,7 +1216,8 @@ create or replace package body apx_lit_issue_pkg as
    begin
       -- Version History:
       -- 01.00.00 2026-12-01 Tim PANDAWA  Initial Version
-      return '01.00.00';
+      -- 01.01.00 2026-12-01 Tim PANDAWA  Diskusi issue: post_note, delete_note, can_modify_yn
+      return '01.01.00';
    end package_version;
 
    function module_in_project (
@@ -1204,6 +1253,66 @@ create or replace package body apx_lit_issue_pkg as
    begin
       return g_import_mode;
    end import_mode;
+
+   function post_note (
+      p_issue_id in number
+     ,p_text     in varchar2
+   ) return number
+   is
+      l_id   apx_lit_issue_notes.note_id%type;
+      l_text apx_lit_issue_notes.note_text%type := trim(p_text);
+   begin
+      if l_text is null then
+         raise_application_error(-20310, 'Pesan tidak boleh kosong.');
+      end if;
+
+      insert into apx_lit_issue_notes (issue_id, note_text, note_type)
+      values (p_issue_id, l_text, 'COMMENT')
+      returning note_id into l_id;
+
+      return l_id;
+   end post_note;
+
+   procedure delete_note (
+      p_note_id in number
+   )
+   is
+   begin
+      delete from apx_lit_issue_notes
+       where note_id = p_note_id;
+   end delete_note;
+
+   function can_modify_yn (
+      p_note_type  in varchar2
+     ,p_created_by in varchar2
+     ,p_created_on in date
+   ) return varchar2
+   is
+   begin
+      if p_note_type = 'SYSTEM' then
+         return 'N';
+      elsif apx_lit_sec_pkg.has_role('ADMIN') then
+         return 'Y';
+      elsif upper(p_created_by) = apx_lit_sec_pkg.app_user
+            and p_created_on >= sysdate - k_edit_window_min / 1440 then
+         return 'Y';
+      end if;
+      return 'N';
+   end can_modify_yn;
+
+   function status_label (
+      p_status in varchar2
+   ) return varchar2
+   is
+   begin
+      return case p_status
+                when 'OPEN'        then 'Open'
+                when 'NEED_FIXING' then 'Need Fixing by Tech'
+                when 'RETEST'      then 'Retest (Testing Mode)'
+                when 'CLOSED'      then 'Closed'
+                else p_status
+             end;
+   end status_label;
 
 end apx_lit_issue_pkg;
 /
@@ -1260,12 +1369,76 @@ end;
 /
 
 create or replace trigger apx_lit_issue_notes_rule_trg
-before insert on apx_lit_issue_notes
+before insert or update or delete on apx_lit_issue_notes
 for each row
 follows apx_lit_issue_notes_trg
+declare
+   l_dummy    pls_integer;
+   e_mutating exception;
+   pragma exception_init(e_mutating, -4091);
 begin
-   -- REQ-4.12: pencatat default = user APEX yang login
-   :new.note_by := nvl(:new.note_by, apx_lit_sec_pkg.app_user);
+   if inserting then
+      -- REQ-4.12: pencatat default = user APEX yang login
+      :new.note_by    := nvl(:new.note_by, apx_lit_sec_pkg.app_user);
+      :new.note_type  := nvl(:new.note_type, 'COMMENT');
+      :new.note_date  := nvl(:new.note_date, trunc(sysdate));
+      -- trigger generated berhenti lebih awal bila dipanggil dari trigger issue (mutating):
+      -- pastikan kolom audit tetap terisi (dipakai sebagai waktu pesan diskusi)
+      :new.created_by := nvl(:new.created_by, apx_lit_sec_pkg.app_user);
+      :new.created_on := nvl(:new.created_on, sysdate);
+      :new.updated_by := nvl(:new.updated_by, :new.created_by);
+      :new.updated_on := nvl(:new.updated_on, :new.created_on);
+      return;
+   end if;
+
+   -- delete cascade dari apx_lit_issues: tabel induk sedang berubah -> izinkan
+   if deleting then
+      begin
+         select 1 into l_dummy from apx_lit_issues where issue_id = :old.issue_id;
+      exception
+         when e_mutating then
+            return;
+         when no_data_found then
+            return;
+      end;
+   end if;
+
+   -- REQ-4.16: pesan sistem tidak bisa diubah; pesan lain hanya oleh pengirim dalam batas waktu (atau ADMIN)
+   if :old.note_type = 'SYSTEM' then
+      raise_application_error(-20311, 'Pesan sistem tidak dapat diubah atau dihapus.');
+   end if;
+   if apx_lit_issue_pkg.can_modify_yn(:old.note_type, :old.created_by, :old.created_on) = 'N' then
+      raise_application_error(-20312, 'Pesan hanya dapat diubah/dihapus oleh pengirimnya dalam '
+                                      || apx_lit_issue_pkg.k_edit_window_min || ' menit setelah dikirim.');
+   end if;
+   if updating then
+      :new.note_type := :old.note_type;
+      :new.created_by := :old.created_by;
+      :new.created_on := :old.created_on;
+   end if;
+end;
+/
+
+create or replace trigger apx_lit_issues_note_trg
+after insert or update of status on apx_lit_issues
+for each row
+begin
+   -- REQ-4.15: pesan sistem saat issue dibuat atau status berubah (tidak saat impor data)
+   if apx_lit_issue_pkg.import_mode then
+      return;
+   end if;
+   if inserting then
+      insert into apx_lit_issue_notes (issue_id, note_text, note_type)
+      values (:new.issue_id
+             ,'Issue dibuat dengan status ' || apx_lit_issue_pkg.status_label(:new.status) || '.'
+             ,'SYSTEM');
+   elsif nvl(:old.status, '-') <> nvl(:new.status, '-') then
+      insert into apx_lit_issue_notes (issue_id, note_text, note_type)
+      values (:new.issue_id
+             ,'Status diubah: ' || apx_lit_issue_pkg.status_label(:old.status)
+              || ' -> ' || apx_lit_issue_pkg.status_label(:new.status) || '.'
+             ,'SYSTEM');
+   end if;
 end;
 /
 
@@ -1313,6 +1486,44 @@ select i.issue_id
   left join apx_lit_modules m on m.module_id = i.module_id
   left join apx_lit_members a on a.member_id = i.assigned_to_id
  where i.status <> 'CLOSED';
+
+-- REQ-4.13 / REQ-4.16: diskusi issue untuk template UT "Comments" (halaman 312, edisi 23.2/24.2)
+-- COMMENT_TEXT di-escape oleh APEX (baris baru via CSS white-space: pre-wrap);
+-- USER_ICON dan ACTIONS berisi HTML buatan view (tanpa input user) -> kolom tanpa escape.
+create or replace force view apx_lit_issue_chat_v as
+select n.note_id
+      ,n.issue_id
+      ,n.note_type
+      ,n.created_on
+      ,'lit-chat-item'
+       || case
+             when n.note_type = 'SYSTEM' then ' is-system'
+             when upper(n.created_by) = apx_lit_sec_pkg.app_user then ' is-mine'
+          end                                                                    comment_modifiers
+      ,case
+          when n.note_type = 'SYSTEM' then 'u-color-30'
+          else 'u-color-' || to_char(mod(ora_hash(upper(n.note_by)), 45) + 1)
+       end                                                                       icon_modifier
+      ,case
+          when n.note_type = 'SYSTEM' then '<span class="fa fa-cog" aria-hidden="true"></span>'
+          else upper(substr(nvl(m.member_name, n.note_by), 1, 1)
+                     || substr(regexp_substr(nvl(m.member_name, n.note_by), '[ ._-](\S)', 1, 1, null, 1), 1, 1))
+       end                                                                       user_icon
+      ,case when n.note_type = 'SYSTEM' then 'Sistem' else nvl(m.member_name, n.note_by) end user_name
+      ,apex_util.get_since(n.created_on)                                         comment_date
+      ,case
+          when apx_lit_issue_pkg.can_modify_yn(n.note_type, n.created_by, n.created_on) = 'Y'
+          then '<button type="button" class="t-Button t-Button--noUI t-Button--small t-Button--icon js-lit-delete-note"'
+               || ' data-note-id="' || n.note_id || '" title="Hapus pesan" aria-label="Hapus pesan">'
+               || '<span class="t-Icon fa fa-trash-o" aria-hidden="true"></span></button>'
+       end                                                                       actions
+      ,n.note_text                                                               comment_text
+      ,cast(null as varchar2(1))                                                 attribute_1
+      ,cast(null as varchar2(1))                                                 attribute_2
+      ,cast(null as varchar2(1))                                                 attribute_3
+      ,cast(null as varchar2(1))                                                 attribute_4
+  from apx_lit_issue_notes n
+  left join apx_lit_members m on upper(m.apex_username) = upper(n.note_by);
 
 -- >>> generated/06_config_seed.sql
 --------------------------------------------------------------------------------

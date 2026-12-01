@@ -31,7 +31,7 @@ page 312 (
             
             ## Requirements
             
-            REQ-3.3, REQ-4.5, REQ-4.6, REQ-4.7, REQ-4.8, REQ-4.9, REQ-4.10, REQ-4.11, REQ-4.12 (lihat docs/02-frs.md dan docs/traceability.md).
+            REQ-3.3, REQ-4.5, REQ-4.6, REQ-4.7, REQ-4.8, REQ-4.9, REQ-4.10, REQ-4.11, REQ-4.12, REQ-4.13, REQ-4.15 (lihat docs/02-frs.md dan docs/traceability.md).
             ```
     }
 
@@ -521,6 +521,7 @@ page 312 (
                       ,note_date
                       ,note_by
                       ,note_text
+                      ,note_type
                   from apx_lit_issue_notes_v
                  where issue_id = to_number(:P312_ISSUE_ID)
                 ```
@@ -614,6 +615,18 @@ page 312 (
             }
             layout {
                 sequence: 40
+            }
+        )
+
+        column NOTE_TYPE (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Jenis
+            }
+            layout {
+                sequence: 50
             }
         )
 

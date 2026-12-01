@@ -152,11 +152,17 @@ Detail dari ISSUES (halaman 320/321, tidak di menu; tampil di halaman Detail Iss
 | NOTE_DATE | date | ya | default hari ini |
 | NOTE_BY | text(100) | (otomatis) | user APEX yang mencatat |
 | NOTE_TEXT | textarea(4000) | ya | |
+| NOTE_TYPE | enum | ya | COMMENT (Komentar), SYSTEM (pesan otomatis perubahan status) |
 
 | ID | Requirement (EARS) | Prioritas |
 | --- | --- | --- |
 | REQ-4.11 | Sistem harus menampilkan header issue dan seluruh catatannya pada satu halaman Detail Issue. | MUST |
 | REQ-4.12 | Ketika catatan disimpan tanpa pencatat, sistem harus mengisi pencatat dengan user APEX yang login. | SHOULD |
+| REQ-4.13 | Sistem harus menampilkan catatan issue sebagai diskusi bergaya chat (pengirim, waktu, isi) di halaman Detail Issue, dengan kotak ketik untuk mengirim pesan tanpa membuka dialog. | MUST |
+| REQ-4.14 | Selama halaman Detail Issue terbuka, sistem harus memperbarui diskusi secara berkala sehingga pesan dari user lain tampil tanpa reload halaman. | SHOULD |
+| REQ-4.15 | Ketika status issue dibuat atau berubah, sistem harus menambahkan pesan sistem ke diskusi issue tersebut. | MUST |
+| REQ-4.16 | Jika user mengubah atau menghapus pesan milik orang lain, pesan sistem, atau pesan yang berumur lebih dari 15 menit, maka sistem harus menolak (kecuali ADMIN untuk pesan non-sistem). | MUST |
+| REQ-4.17 | Sistem harus menampilkan jumlah pesan diskusi per issue di daftar Issue. | SHOULD |
 
 ## 5. Laporan & dashboard
 

@@ -24,7 +24,8 @@ Rancangan: [`docs/01-blueprint.md`](docs/01-blueprint.md) · [`docs/02-frs.md`](
 | `apex/lit/` | Source APEXlang 26.2 (generated) |
 | `legacy/` | Generator export APEX 23.2/24.2, hasil export, `install_app.sql` |
 | `scripts/excel_to_sql.py` | Buat ulang script impor bila Excel diperbarui |
-| `tests/db/test_issue_rules.sql` | Test PL/SQL (21 assert) |
+| `database/upgrade/` | Upgrade instalasi yang sudah berjalan (mis. 1.0 → 1.1 diskusi) |
+| `tests/db/test_*.sql` | Test PL/SQL: aturan issue (21), security (9), diskusi (14) |
 | `tests/e2e/` | Playwright (smoke, role, fitur LIT) |
 
 ## Instalasi APEX 23.2 / 24.2
@@ -70,10 +71,22 @@ commit;
 | 200–221 | Proyek, Modul, Anggota Tim | List + form |
 | 300/301 | Progres Development (timesheet) | IR + modal |
 | 310/311 | Issue | 26.2: faceted search · 23.2/24.2: Interactive Report |
-| 312 | Detail Issue: header + catatan tindak lanjut | Master-detail |
+| 312 | Detail Issue: header + **diskusi bergaya chat** (23.2/24.2) | Master-detail |
 | 320/321 | Catatan Issue | List + modal (dibuka dari 312) |
 | 400 / 410 | Rekap Issue per Modul / Aging Issue Terbuka | IR read-only |
 | 500/501 | Users & Roles | Admin |
+
+## Diskusi issue (edisi 23.2/24.2, versi 1.1)
+
+Halaman **Detail Issue (312)** menampilkan catatan issue sebagai percakapan (template UT *Comments*, gaya chat):
+
+- ketik pesan di kotak bawah, klik **Kirim** atau tekan **Ctrl+Enter**: tersimpan dan tampil tanpa reload;
+- diskusi diperbarui otomatis tiap 20 detik (atur di `app.yaml` → `ISSUE_NOTES.chat.refresh_seconds`);
+- pesan sendiri berwarna berbeda; ikon hapus muncul hanya untuk pesan sendiri ≤ 15 menit (ADMIN: semua pesan non-sistem);
+- perubahan status issue otomatis menjadi pesan **Sistem** (tidak bisa dihapus);
+- daftar Issue (310) punya kolom **Diskusi** (jumlah pesan).
+
+Upgrade instalasi 1.0 yang sudah berjalan: `@database/upgrade/2026-12-01_diskusi.sql`, lalu import ulang `legacy/dist/f2610_lit_apex23_2.sql` (Replace). Edisi 26.2 belum memuat tampilan chat (catatan tetap sebagai daftar).
 
 ## Aturan bisnis utama
 

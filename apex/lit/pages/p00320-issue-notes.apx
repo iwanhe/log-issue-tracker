@@ -31,7 +31,7 @@ page 320 (
             
             ## Requirements
             
-            REQ-3.3, REQ-4.11, REQ-4.12 (lihat docs/02-frs.md dan docs/traceability.md).
+            REQ-3.3, REQ-4.11, REQ-4.12, REQ-4.13, REQ-4.15 (lihat docs/02-frs.md dan docs/traceability.md).
             ```
     }
 
@@ -66,7 +66,7 @@ page 320 (
             type: sqlQuery
             sqlQuery:
                 ```sql
-                select note_id, issue_id_dsp, note_date, note_by, note_text, updated_by, updated_on
+                select note_id, issue_id_dsp, note_date, note_by, note_text, note_type, updated_by, updated_on
                   from apx_lit_issue_notes_v
                 ```
         }
@@ -187,10 +187,10 @@ page 320 (
             }
         )
 
-        column UPDATED_BY (
+        column NOTE_TYPE (
             type: plainText
             heading {
-                heading: Diubah Oleh
+                heading: Jenis
             }
             layout {
                 sequence: 6
@@ -203,19 +203,35 @@ page 320 (
             }
         )
 
+        column UPDATED_BY (
+            type: plainText
+            heading {
+                heading: Diubah Oleh
+            }
+            layout {
+                sequence: 7
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: G
+            }
+        )
+
         column UPDATED_ON (
             type: plainText
             heading {
                 heading: Diubah
             }
             layout {
-                sequence: 7
+                sequence: 8
             }
             source {
                 dataType: date
             }
             advanced {
-                endUserAlias: G
+                endUserAlias: H
             }
         )
 
@@ -241,12 +257,16 @@ page 320 (
                 sequence: 4
             )
 
-            displayColumn UPDATED_BY (
+            displayColumn NOTE_TYPE (
                 sequence: 5
             )
 
-            displayColumn UPDATED_ON (
+            displayColumn UPDATED_BY (
                 sequence: 6
+            )
+
+            displayColumn UPDATED_ON (
+                sequence: 7
             )
 
             sort (

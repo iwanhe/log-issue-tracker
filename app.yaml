@@ -211,13 +211,20 @@ entities:
     nav: false
     purpose: Riwayat tindak lanjut per issue (retest, root cause, datafix).
     parent: {entity: ISSUES, column: ISSUE_ID, lock_unless: [OPEN, NEED_FIXING, RETEST, CLOSED]}
-    req: [REQ-3.3, REQ-4.11]
+    chat:               # edisi 23.2/24.2: catatan tampil sebagai diskusi di halaman 312 (legacy/gen_legacy.py)
+      view: ISSUE_CHAT_V
+      post: apx_lit_issue_pkg.post_note
+      delete: apx_lit_issue_pkg.delete_note
+      refresh_seconds: 20
+      req: [REQ-4.13, REQ-4.14, REQ-4.16, REQ-4.17]
+    req: [REQ-3.3, REQ-4.11, REQ-4.13]
     display: "note_id"
     columns:
       - {name: ISSUE_ID, type: ref, ref: ISSUES, label: Issue, required: true}
       - {name: NOTE_DATE, type: date, label: Tanggal, required: true, default: trunc(sysdate), default_sql: "select trunc(sysdate) from dual"}
       - {name: NOTE_BY, type: text, label: Dicatat Oleh, size: 100, form: display, req: REQ-4.12}
       - {name: NOTE_TEXT, type: textarea, label: Catatan, required: true, size: 4000}
+      - {name: NOTE_TYPE, type: enum, label: Jenis, required: true, default: COMMENT, form: none, values: {COMMENT: Komentar, SYSTEM: Sistem}, req: REQ-4.15}
 
 reports:
   - page: 400

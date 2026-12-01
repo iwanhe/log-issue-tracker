@@ -28,6 +28,7 @@ Setelah regenerate, import ke instance 23.2, lalu export ulang (`apex export -ap
 | Chart pie/bar | JET chart pie/bar |
 | Form drawer/modal | Modal dialog (lebar 600/900) |
 | Workspace master-detail | Classic report kiri (4 kolom) + kontainer kanan: Value Attribute Pairs + catatan |
+| (khusus 23.2/24.2) `chat:` pada entitas detail | Region *Comments* `t-Comments--chat` (#lit-chat), kotak ketik + Kirim (DA Execute Server-side Code), hapus via AJAX callback `DELETE_NOTE`, auto-refresh & Ctrl+Enter (JS halaman), kolom jumlah pesan di list induk |
 | Authorization, LOV, validasi, cascading LOV | Sama (PL/SQL function body, LOV bersama/inline, expression validation) |
 
 ## Lessons learned (sudah ditangani generator)
@@ -39,4 +40,5 @@ Setelah regenerate, import ke instance 23.2, lalu export ulang (`apex export -ap
 | L3 | Tombol kondisi `EXISTS` gagal parse | Isi kondisi adalah query (`select 1 from ...`), bukan `exists (...)` |
 | L4 | "Component cannot be rendered … Column 13" | Region bertumpuk di kolom kanan dibungkus region kontainer (`p_parent_plug_id`) |
 | L5 | Value Attribute Pairs - Row hanya menampilkan 2 kolom | Template butuh 1 baris per pasangan (label, nilai): query di-unpivot (`cross apply ... union all`), sort kolom dimatikan |
+| L7 | `p_required_role` di `create_page_plug` ditolak | Otorisasi region: `p_plug_required_role` (cek signature: `all_arguments` paket `WWV_FLOW_IMP_PAGE`) |
 | L6 | Halaman modal dirender langsung → `APEX.DIALOG.PAGE.ERROR` | Normal: modal hanya dibuka dari halaman induk (tombol Create / link edit) |

@@ -118,11 +118,13 @@ create table apx_lit_issue_notes (
   ,note_date date default trunc(sysdate) not null
   ,note_by varchar2(100)
   ,note_text varchar2(4000) not null
+  ,note_type varchar2(20) default 'COMMENT' not null
   ,created_by varchar2(255)
   ,created_on date
   ,updated_by varchar2(255)
   ,updated_on date
   ,constraint apx_lit_issue_notes_pk primary key (note_id)
+  ,constraint apx_lit_issue_notes_ck1 check (note_type in ('COMMENT', 'SYSTEM'))
 );
 
 -- foreign keys & index
