@@ -1,0 +1,989 @@
+page 311 (
+    name: Issue
+    alias: ISSUE
+    title: Issue
+    pageGroup: @issues
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        chained: false
+        resizable: true
+    }
+    security {
+        authorizationScheme: @issue-entry
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Log issue testing/UAT dan log tracker KCSI dalam satu daftar dengan status seragam.
+            
+            ## When to Use
+            
+            Dibuka dari halaman list 310 (issues) untuk create/edit satu record.
+            
+            ## AI Guidance
+            
+            Form pendek; simpan dengan Create/Apply Changes. Logika validasi di database (trigger/constraint).
+            
+            ## Source
+            
+            Generated dari app.yaml entities.ISSUES (form_style: modal). Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-3.3, REQ-4.5, REQ-4.6, REQ-4.7, REQ-4.8, REQ-4.9, REQ-4.10, REQ-4.11 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region issues (
+        name: Issue
+        type: form
+        source {
+            location: localDatabase
+            tableName: APX_LIT_ISSUES
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Membuat dan mengubah satu record Issue.
+                Pattern role: Single-record form (modal).
+                AI guidance: Validasi bisnis ada di trigger apx_lit_issues_trg dan package; item ini hanya UI.
+                ```
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    pageItem P311_ISSUE_ID (
+        type: hidden
+        layout {
+            sequence: 5
+            region: @issues
+            slot: regionBody
+        }
+        source {
+            formRegion: @issues
+            column: ISSUE_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P311_ISSUE_NO (
+        type: displayOnly
+        label {
+            label: No. Issue
+            alignment: right
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 15
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @issues
+            column: ISSUE_NO
+            dataType: varchar2
+            queryOnly: true
+        }
+    )
+
+    pageItem P311_STATUS (
+        type: selectList
+        label {
+            label: Status
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @issues-status
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 25
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @issues
+            column: STATUS
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: OPEN
+        }
+    )
+
+    pageItem P311_PRIORITY (
+        type: selectList
+        label {
+            label: Prioritas
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @issues-priority
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 35
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @issues
+            column: PRIORITY
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: P1
+        }
+    )
+
+    pageItem P311_ENVIRONMENT (
+        type: selectList
+        label {
+            label: Environment
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @issues-environment
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 45
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @issues
+            column: ENVIRONMENT
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: DEV
+        }
+    )
+
+    pageItem P311_PROJECT_ID (
+        type: selectList
+        label {
+            label: Proyek
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @projects
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 55
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @issues
+            column: PROJECT_ID
+            dataType: number
+        }
+    )
+
+    pageItem P311_MODULE_ID (
+        type: selectList
+        label {
+            label: Modul
+            alignment: right
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery: select module_name d, module_id r from apx_lit_modules where project_id = :P311_PROJECT_ID and active_yn = 'Y' order by 1
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        cascadingLov {
+            parentItems: P311_PROJECT_ID
+            parentRequired: false
+        }
+        layout {
+            sequence: 65
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @issues
+            column: MODULE_ID
+            dataType: number
+        }
+    )
+
+    pageItem P311_ASSIGNED_TO_ID (
+        type: selectList
+        label {
+            label: PIC
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @members
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 75
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @issues
+            column: ASSIGNED_TO_ID
+            dataType: number
+        }
+    )
+
+    pageItem P311_SOURCE (
+        type: selectList
+        label {
+            label: Sumber
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @issues-source
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 85
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @issues
+            column: SOURCE
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: TESTING
+        }
+    )
+
+    pageItem P311_FORM_FUNCTION (
+        type: textField
+        label {
+            label: Form / Fungsi
+            alignment: right
+        }
+        layout {
+            sequence: 95
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 60
+        }
+        validation {
+            valueRequired: true
+            maxLength: 300
+        }
+        source {
+            formRegion: @issues
+            column: FORM_FUNCTION
+            dataType: varchar2
+        }
+    )
+
+    pageItem P311_TITLE (
+        type: textField
+        label {
+            label: Judul
+            alignment: right
+        }
+        layout {
+            sequence: 105
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 60
+        }
+        validation {
+            valueRequired: true
+            maxLength: 200
+        }
+        source {
+            formRegion: @issues
+            column: TITLE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P311_DETAIL_LOG (
+        type: textarea
+        label {
+            label: Detail Log
+            alignment: right
+        }
+        layout {
+            sequence: 115
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 3
+        }
+        validation {
+            valueRequired: true
+            maxLength: 4000
+        }
+        source {
+            formRegion: @issues
+            column: DETAIL_LOG
+            dataType: varchar2
+        }
+    )
+
+    pageItem P311_ACTUAL_RESULT (
+        type: textarea
+        label {
+            label: Hasil Testing (Aktual)
+            alignment: right
+        }
+        layout {
+            sequence: 125
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 3
+        }
+        validation {
+            maxLength: 4000
+        }
+        source {
+            formRegion: @issues
+            column: ACTUAL_RESULT
+            dataType: varchar2
+        }
+    )
+
+    pageItem P311_EXPECTED_RESULT (
+        type: textarea
+        label {
+            label: Hasil Seharusnya
+            alignment: right
+        }
+        layout {
+            sequence: 135
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 3
+        }
+        validation {
+            maxLength: 4000
+        }
+        source {
+            formRegion: @issues
+            column: EXPECTED_RESULT
+            dataType: varchar2
+        }
+    )
+
+    pageItem P311_RAISED_BY_ID (
+        type: selectList
+        label {
+            label: Dilaporkan Oleh
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @members
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 145
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @issues
+            column: RAISED_BY_ID
+            dataType: number
+        }
+    )
+
+    pageItem P311_LOG_DATE (
+        type: datePicker
+        label {
+            label: Tanggal Log
+            alignment: right
+        }
+        layout {
+            sequence: 155
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @issues
+            column: LOG_DATE
+            dataType: date
+        }
+        default {
+            type: sqlQuerySingleValue
+            sqlQuerySingleValue: select trunc(sysdate) from dual
+        }
+    )
+
+    pageItem P311_START_DATE (
+        type: datePicker
+        label {
+            label: Mulai Dikerjakan
+            alignment: right
+        }
+        layout {
+            sequence: 165
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        source {
+            formRegion: @issues
+            column: START_DATE
+            dataType: date
+        }
+    )
+
+    pageItem P311_DUE_DATE (
+        type: datePicker
+        label {
+            label: Target (Due On)
+            alignment: right
+        }
+        layout {
+            sequence: 175
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        source {
+            formRegion: @issues
+            column: DUE_DATE
+            dataType: date
+        }
+    )
+
+    pageItem P311_CLOSE_DATE (
+        type: datePicker
+        label {
+            label: Tanggal Tutup
+            alignment: right
+        }
+        layout {
+            sequence: 185
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        source {
+            formRegion: @issues
+            column: CLOSE_DATE
+            dataType: date
+        }
+    )
+
+    pageItem P311_EVIDENCE_URL (
+        type: textField
+        label {
+            label: Link Screenshot/Video
+            alignment: right
+        }
+        settings {
+            subtype: url
+        }
+        layout {
+            sequence: 195
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+        }
+        validation {
+            maxLength: 500
+        }
+        source {
+            formRegion: @issues
+            column: EVIDENCE_URL
+            dataType: varchar2
+        }
+    )
+
+    pageItem P311_REMARKS (
+        type: textarea
+        label {
+            label: Remarks
+            alignment: right
+        }
+        layout {
+            sequence: 205
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 3
+        }
+        validation {
+            maxLength: 2000
+        }
+        source {
+            formRegion: @issues
+            column: REMARKS
+            dataType: varchar2
+        }
+    )
+
+    pageItem P311_SOLUTION (
+        type: textarea
+        label {
+            label: Root Cause & Solusi
+            alignment: right
+        }
+        layout {
+            sequence: 215
+            region: @issues
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 3
+        }
+        validation {
+            maxLength: 4000
+        }
+        source {
+            formRegion: @issues
+            column: SOLUTION
+            dataType: varchar2
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P311_ISSUE_ID is not null
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Apply Changes
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P311_ISSUE_ID is not null
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Create
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P311_ISSUE_ID is null
+        }
+    )
+
+    dynamicAction on-click-cancel-close-dialog (
+        name: ON_CLICK_CANCEL_CLOSE_DIALOG
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    validation check-issues-1 (
+        name: DUE_DATE_AFTER_LOG
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P311_DUE_DATE is null or to_date(:P311_DUE_DATE) >= to_date(:P311_LOG_DATE)
+        }
+        error {
+            errorMessage: Target (Due On) tidak boleh sebelum tanggal log.
+            displayLocation: inlineWithFieldAndInNotification
+            associatedItem: @P311_DUE_DATE
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,CREATE
+        }
+    )
+
+    validation check-issues-2 (
+        name: CLOSE_DATE_AFTER_LOG
+        execution {
+            sequence: 20
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P311_CLOSE_DATE is null or to_date(:P311_CLOSE_DATE) >= to_date(:P311_LOG_DATE)
+        }
+        error {
+            errorMessage: Tanggal tutup tidak boleh sebelum tanggal log.
+            displayLocation: inlineWithFieldAndInNotification
+            associatedItem: @P311_CLOSE_DATE
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,CREATE
+        }
+    )
+
+    validation check-issues-3 (
+        name: MODULE_IN_PROJECT
+        execution {
+            sequence: 30
+        }
+        validation {
+            type: expression
+            plsqlExpression: apx_lit_issue_pkg.module_in_project(:P311_MODULE_ID, :P311_PROJECT_ID) = 'Y'
+        }
+        error {
+            errorMessage: Modul tidak termasuk proyek yang dipilih.
+            displayLocation: inlineWithFieldAndInNotification
+            associatedItem: @P311_MODULE_ID
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,CREATE
+        }
+    )
+
+    validation format-evidence-url (
+        name: FORMAT_EVIDENCE_URL
+        execution {
+            sequence: 510
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P311_EVIDENCE_URL is null or regexp_like(trim(:P311_EVIDENCE_URL), '^https?://[^[:space:]]+$')
+        }
+        error {
+            errorMessage: URL harus diawali http:// atau https://.
+            displayLocation: inlineWithFieldAndInNotification
+            associatedItem: @P311_EVIDENCE_URL
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,CREATE
+        }
+    )
+
+    process init-issues-form (
+        name: INIT_ISSUES_FORM
+        type: formInitialization
+        formRegion: @issues
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 900311001
+        }
+    )
+
+    process save-issues (
+        name: SAVE_ISSUES
+        type: formAutoRowProcessing
+        formRegion: @issues
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 900311002
+        }
+    )
+
+    process close-dialog (
+        name: CLOSE_DIALOG
+        type: closeDialog
+        settings {
+            showSuccessMessages: true
+        }
+        execution {
+            sequence: 50
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: DELETE,SAVE,CREATE
+        }
+        advanced {
+            executionMappingIdentifier: 900311003
+        }
+    )
+
+)

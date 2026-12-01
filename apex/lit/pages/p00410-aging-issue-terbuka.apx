@@ -1,0 +1,340 @@
+page 410 (
+    name: Aging Issue Terbuka
+    alias: AGING-ISSUE-TERBUKA
+    title: Aging Issue Terbuka
+    pageGroup: @reports
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    security {
+        authorizationScheme: @app-users
+    }
+    help {
+        helpText: Issue yang belum CLOSED, diurutkan dari yang paling lama. Overdue = Y bila melewati target.
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Issue yang belum CLOSED, diurutkan dari yang paling lama. Overdue = Y bila melewati target.
+            
+            ## When to Use
+            
+            Analisis read-only; export lewat menu Actions Interactive Report.
+            
+            ## AI Guidance
+            
+            Query ada di view apx_lit_issue_aging_v (database/custom). Ubah view-nya, lalu sesuaikan reports.columns di app.yaml.
+            
+            ## Source
+            
+            Generated dari app.yaml reports (page 410). Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-5.2 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region breadcrumb (
+        name: Breadcrumb
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region aging-issue-terbuka (
+        name: Aging Issue Terbuka
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select issue_no, title, project_code, module_name, priority, status, pic_name, log_date, due_date, age_days, overdue_yn
+                  from apx_lit_issue_aging_v
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Menampilkan Aging Issue Terbuka.
+                Pattern role: Read-only report (Interactive Report).
+                ```
+        }
+        pagination {
+            type: rowRangesXToY
+        }
+        messages {
+            whenNoDataFound: Tidak ada data.
+        }
+        actionsMenu {
+            subscription: false
+        }
+
+        column ISSUE_NO (
+            type: plainText
+            heading {
+                heading: No. Issue
+            }
+            layout {
+                sequence: 1
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column TITLE (
+            type: plainText
+            heading {
+                heading: Judul
+            }
+            layout {
+                sequence: 2
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        column PROJECT_CODE (
+            type: plainText
+            heading {
+                heading: Proyek
+            }
+            layout {
+                sequence: 3
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column MODULE_NAME (
+            type: plainText
+            heading {
+                heading: Modul
+            }
+            layout {
+                sequence: 4
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: D
+            }
+        )
+
+        column PRIORITY (
+            type: plainText
+            heading {
+                heading: Prioritas
+            }
+            layout {
+                sequence: 5
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: E
+            }
+        )
+
+        column STATUS (
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 6
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: F
+            }
+        )
+
+        column PIC_NAME (
+            type: plainText
+            heading {
+                heading: PIC
+            }
+            layout {
+                sequence: 7
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: G
+            }
+        )
+
+        column LOG_DATE (
+            type: plainText
+            heading {
+                heading: Tanggal Log
+            }
+            layout {
+                sequence: 8
+            }
+            source {
+                dataType: date
+            }
+            advanced {
+                endUserAlias: H
+            }
+        )
+
+        column DUE_DATE (
+            type: plainText
+            heading {
+                heading: Target
+            }
+            layout {
+                sequence: 9
+            }
+            source {
+                dataType: date
+            }
+            advanced {
+                endUserAlias: I
+            }
+        )
+
+        column AGE_DAYS (
+            type: plainText
+            heading {
+                heading: Umur (hari)
+                alignment: end
+            }
+            layout {
+                sequence: 10
+                columnAlignment: end
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: J
+            }
+        )
+
+        column OVERDUE_YN (
+            type: plainText
+            heading {
+                heading: Overdue
+            }
+            layout {
+                sequence: 11
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: K
+            }
+        )
+
+        savedReport 410001 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 50
+            }
+
+            displayColumn ISSUE_NO (
+                sequence: 1
+            )
+
+            displayColumn TITLE (
+                sequence: 2
+            )
+
+            displayColumn PROJECT_CODE (
+                sequence: 3
+            )
+
+            displayColumn MODULE_NAME (
+                sequence: 4
+            )
+
+            displayColumn PRIORITY (
+                sequence: 5
+            )
+
+            displayColumn STATUS (
+                sequence: 6
+            )
+
+            displayColumn PIC_NAME (
+                sequence: 7
+            )
+
+            displayColumn LOG_DATE (
+                sequence: 8
+            )
+
+            displayColumn DUE_DATE (
+                sequence: 9
+            )
+
+            displayColumn AGE_DAYS (
+                sequence: 10
+            )
+
+            displayColumn OVERDUE_YN (
+                sequence: 11
+            )
+
+            sort (
+                column: AGE_DAYS
+                sort {
+                    sequence: 1
+                }
+            )
+
+        )
+
+    )
+
+)

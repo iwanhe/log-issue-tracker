@@ -1,0 +1,294 @@
+# =============================================================================
+# app.yaml - Log & Issue Tracker (LIT)
+# Sumber: TimeSheet__Log_Issue.xlsx (Timesheet Progress, Log Issue Testing,
+#         Log Issue - KCSI, Legend). Lihat docs/01-blueprint.md, docs/02-frs.md.
+# Generate: scripts/generate.sh
+# =============================================================================
+
+app:
+  code: LIT
+  alias: LIT
+  name: Log & Issue Tracker
+  logo: Log & Issue Tracker
+  author: Tim PANDAWA
+  date: 2026-12-01
+  description: Pencatatan issue testing/UAT, log tracker KCSI, dan progres development per form.
+  frs: docs/02-frs.md
+  req: [REQ-3.1, REQ-3.5, REQ-7.1, REQ-7.3, REQ-7.4, REQ-7.5]
+
+roles:
+  PM: Project Lead
+  DEVELOPER: Developer
+  TESTER: Tester / Key User
+
+authorizations:
+  master-data: [PM]
+  issue-entry: [TESTER, DEVELOPER, PM]
+  dev-progress: [DEVELOPER, PM]
+
+groups:
+  issues: {name: Issue Tracker, icon: fa-bug}
+  progress: {name: Progres Development, icon: fa-tasks}
+  master-data: {name: Master Data, icon: fa-database}
+  reports: {name: Laporan, icon: fa-bar-chart}
+
+entities:
+  # ---------------------------------------------------------------- master
+  - name: PROJECTS
+    label: Proyek
+    label_plural: Proyek
+    list_alias: projects
+    form_alias: project
+    pk: PROJECT_ID
+    group: master-data
+    pages: [200, 201]
+    auth: master-data
+    icon: fa-folder-open-o
+    form_style: modal
+    purpose: Daftar proyek/aplikasi yang issue-nya dilacak (mis. CPX - KDK).
+    req: [REQ-3.2, REQ-4.1, REQ-4.2]
+    display: "project_code || ' - ' || project_name"
+    columns:
+      - {name: PROJECT_CODE, type: code, label: Kode Proyek, required: true, unique: true, size: 20}
+      - {name: PROJECT_NAME, type: text, label: Nama Proyek, required: true, size: 150}
+      - {name: COMPANY, type: code, label: Perusahaan, size: 20}
+      - {name: START_DATE, type: date, label: Mulai}
+      - {name: DESCRIPTION, type: textarea, label: Keterangan, size: 1000, list: false}
+      - {name: ACTIVE_YN, type: yn, label: Aktif}
+
+  - name: MODULES
+    label: Modul
+    label_plural: Modul
+    list_alias: modules
+    form_alias: module
+    pk: MODULE_ID
+    group: master-data
+    pages: [210, 211]
+    auth: master-data
+    icon: fa-cubes
+    purpose: Modul per proyek (PPIC, Logistik, Produksi, Quality, Master) untuk mengelompokkan issue dan progres.
+    req: [REQ-3.2, REQ-4.2]
+    display: "module_name"
+    columns:
+      - {name: PROJECT_ID, type: ref, ref: PROJECTS, label: Proyek, required: true}
+      - {name: MODULE_NAME, type: text, label: Nama Modul, required: true, size: 100}
+      - {name: ACTIVE_YN, type: yn, label: Aktif}
+
+  - name: MEMBERS
+    label: Anggota Tim
+    label_plural: Anggota Tim
+    list_alias: members
+    form_alias: member
+    pk: MEMBER_ID
+    group: master-data
+    pages: [220, 221]
+    auth: master-data
+    icon: fa-users
+    purpose: Orang yang melaporkan issue (Raised By) dan PIC penyelesaian.
+    req: [REQ-3.2, REQ-4.1, REQ-4.2]
+    display: "member_name"
+    columns:
+      - {name: MEMBER_NAME, type: text, label: Nama, required: true, unique: true, size: 100}
+      - {name: MEMBER_ROLE, type: enum, label: Peran, required: true, default: TESTER, values: {TESTER: Tester / Key User, DEVELOPER: Developer, PM: Project Lead, USER: User}}
+      - {name: COMPANY, type: code, label: Perusahaan, size: 20}
+      - {name: EMAIL, type: text, label: Email, semantic: email}
+      - {name: APEX_USERNAME, type: code, label: Username APEX, size: 100}
+      - {name: ACTIVE_YN, type: yn, label: Aktif}
+
+  # ---------------------------------------------------------------- progres
+  - name: DEV_TASKS
+    label: Progres Development
+    label_plural: Progres Development
+    list_alias: dev-progress
+    form_alias: dev-task
+    pk: DEV_TASK_ID
+    group: progress
+    pages: [300, 301]
+    auth: dev-progress
+    icon: fa-tasks
+    form_style: modal
+    purpose: Timesheet progres development per form, pengganti lembar Timesheet Progress.
+    help: Satu baris per item pekerjaan (form/fungsi). Perbarui status development dan status testing setiap ada perubahan.
+    req: [REQ-3.4, REQ-4.3]
+    display: "form_function"
+    columns:
+      - {name: PROJECT_ID, type: ref, ref: PROJECTS, label: Proyek, required: true}
+      - name: MODULE_ID
+        type: ref
+        ref: MODULES
+        label: Modul
+        required: true
+        cascade: PROJECT_ID
+        lov_sql: "select module_name d, module_id r from apx_lit_modules where project_id = :P_PROJECT_ID and active_yn = 'Y' order by 1"
+      - {name: FORM_FUNCTION, type: text, label: Form / Fungsi, required: true, size: 200}
+      - {name: DESCRIPTION, type: textarea, label: Deskripsi, size: 2000, list: false}
+      - {name: DEVELOPER_ID, type: ref, ref: MEMBERS, label: Developer}
+      - {name: START_DEV, type: date, label: Mulai Development}
+      - {name: END_DEV, type: date, label: Selesai Development}
+      - {name: DEV_STATUS, type: enum, label: Status Development, required: true, default: NOT_STARTED, values: {NOT_STARTED: Not Started, IN_DEVELOPMENT: In Development, BUGS_FIXING: Bugs Fixing, TESTING: Testing, SIT: SIT, UAT: UAT, READY_GOLIVE: Ready to Go Live}}
+      - {name: TESTING_DATE, type: date, label: Tanggal Testing}
+      - {name: TESTING_STATUS, type: enum, label: Status Testing, required: true, default: NOT_STARTED, values: {NOT_STARTED: Not Started, TESTING_MODE: Testing Mode, NEED_FIXING: Need Fixing by Tech, DONE: Done}}
+    validations:
+      - name: END_DEV_AFTER_START
+        expr: ":P_END_DEV is null or :P_START_DEV is null or to_date(:P_END_DEV) >= to_date(:P_START_DEV)"
+        message: Tanggal selesai development tidak boleh sebelum tanggal mulai.
+        item: END_DEV
+        req: REQ-4.4
+
+  # ---------------------------------------------------------------- issue
+  - name: ISSUES
+    label: Issue
+    label_plural: Issue
+    list_alias: issues
+    form_alias: issue
+    pk: ISSUE_ID
+    group: issues
+    pages: [310, 311]
+    auth: issue-entry
+    icon: fa-bug
+    list_type: faceted-report
+    form_style: modal
+    workspace: {page: 312, label: Detail Issue, alias: issue-detail, icon: fa-list-alt}
+    purpose: Log issue testing/UAT dan log tracker KCSI dalam satu daftar dengan status seragam.
+    help: Status OPEN → NEED_FIXING → RETEST → CLOSED. Tanggal tutup terisi otomatis saat CLOSED. Tambahkan catatan tindak lanjut di halaman Detail Issue.
+    req: [REQ-3.3, REQ-4.10, REQ-4.11]
+    display: "issue_no || ' - ' || title"
+    columns:
+      - {name: ISSUE_NO, type: code, label: No. Issue, size: 20, unique: true, form: display, facet: false, req: REQ-4.5}
+      - {name: STATUS, type: enum, label: Status, required: true, default: OPEN, values: {OPEN: Open, NEED_FIXING: Need Fixing by Tech, RETEST: Retest (Testing Mode), CLOSED: Closed}, req: [REQ-4.6, REQ-4.7]}
+      - {name: PRIORITY, type: enum, label: Prioritas, required: true, default: P1, values: {P0: P0 - Critical, P1: P1 - High, P2: P2 - Normal}}
+      - {name: ENVIRONMENT, type: enum, label: Environment, required: true, default: DEV, values: {DEV: DEV, STAGING: STAGING, PROD: PROD}}
+      - {name: PROJECT_ID, type: ref, ref: PROJECTS, label: Proyek, required: true}
+      - name: MODULE_ID
+        type: ref
+        ref: MODULES
+        label: Modul
+        cascade: PROJECT_ID
+        lov_sql: "select module_name d, module_id r from apx_lit_modules where project_id = :P_PROJECT_ID and active_yn = 'Y' order by 1"
+      - {name: ASSIGNED_TO_ID, type: ref, ref: MEMBERS, label: PIC}
+      - {name: SOURCE, type: enum, label: Sumber, required: true, default: TESTING, values: {TESTING: Testing / UAT, KCSI: Log Tracker KCSI}, facet: false}
+      - {name: FORM_FUNCTION, type: text, label: Form / Fungsi, required: true, size: 300}
+      - {name: TITLE, type: text, label: Judul, required: true, size: 200}
+      - {name: DETAIL_LOG, type: textarea, label: Detail Log, required: true, size: 4000, list: false}
+      - {name: ACTUAL_RESULT, type: textarea, label: Hasil Testing (Aktual), size: 4000, list: false}
+      - {name: EXPECTED_RESULT, type: textarea, label: Hasil Seharusnya, size: 4000, list: false}
+      - {name: RAISED_BY_ID, type: ref, ref: MEMBERS, label: Dilaporkan Oleh, facet: false}
+      - {name: LOG_DATE, type: date, label: Tanggal Log, required: true, default: trunc(sysdate), default_sql: "select trunc(sysdate) from dual"}
+      - {name: START_DATE, type: date, label: Mulai Dikerjakan, list: false}
+      - {name: DUE_DATE, type: date, label: Target (Due On)}
+      - {name: CLOSE_DATE, type: date, label: Tanggal Tutup}
+      - {name: EVIDENCE_URL, type: text, label: Link Screenshot/Video, semantic: url, list: false}
+      - {name: REMARKS, type: textarea, label: Remarks, size: 2000, list: false}
+      - {name: SOLUTION, type: textarea, label: Root Cause & Solusi, size: 4000, list: false}
+    validations:
+      - name: DUE_DATE_AFTER_LOG
+        expr: ":P_DUE_DATE is null or to_date(:P_DUE_DATE) >= to_date(:P_LOG_DATE)"
+        message: Target (Due On) tidak boleh sebelum tanggal log.
+        item: DUE_DATE
+        req: REQ-4.8
+      - name: CLOSE_DATE_AFTER_LOG
+        expr: ":P_CLOSE_DATE is null or to_date(:P_CLOSE_DATE) >= to_date(:P_LOG_DATE)"
+        message: Tanggal tutup tidak boleh sebelum tanggal log.
+        item: CLOSE_DATE
+        req: REQ-4.8
+      - name: MODULE_IN_PROJECT
+        expr: "apx_lit_issue_pkg.module_in_project(:P_MODULE_ID, :P_PROJECT_ID) = 'Y'"
+        message: Modul tidak termasuk proyek yang dipilih.
+        item: MODULE_ID
+        req: REQ-4.9
+
+  - name: ISSUE_NOTES
+    label: Catatan Issue
+    label_plural: Catatan Issue
+    list_alias: issue-notes
+    form_alias: issue-note
+    pk: NOTE_ID
+    group: issues
+    pages: [320, 321]
+    auth: issue-entry
+    icon: fa-comments-o
+    form_style: modal
+    nav: false
+    purpose: Riwayat tindak lanjut per issue (retest, root cause, datafix).
+    parent: {entity: ISSUES, column: ISSUE_ID, lock_unless: [OPEN, NEED_FIXING, RETEST, CLOSED]}
+    req: [REQ-3.3, REQ-4.11]
+    display: "note_id"
+    columns:
+      - {name: ISSUE_ID, type: ref, ref: ISSUES, label: Issue, required: true}
+      - {name: NOTE_DATE, type: date, label: Tanggal, required: true, default: trunc(sysdate), default_sql: "select trunc(sysdate) from dual"}
+      - {name: NOTE_BY, type: text, label: Dicatat Oleh, size: 100, form: display, req: REQ-4.12}
+      - {name: NOTE_TEXT, type: textarea, label: Catatan, required: true, size: 4000}
+
+reports:
+  - page: 400
+    title: Rekap Issue per Modul
+    group: reports
+    view: ISSUE_SUMMARY_V
+    sort: PROJECT_CODE
+    icon: fa-table
+    help: Jumlah issue per proyek dan modul menurut status, P0 terbuka, dan rata-rata hari penyelesaian.
+    req: REQ-5.1
+    columns:
+      - {name: PROJECT_CODE, label: Proyek}
+      - {name: MODULE_NAME, label: Modul}
+      - {name: TOTAL_ISSUES, label: Total, type: number}
+      - {name: OPEN_CNT, label: Open, type: number}
+      - {name: NEED_FIXING_CNT, label: Need Fixing, type: number}
+      - {name: RETEST_CNT, label: Retest, type: number}
+      - {name: CLOSED_CNT, label: Closed, type: number}
+      - {name: P0_OPEN_CNT, label: P0 Terbuka, type: number}
+      - {name: AVG_DAYS_TO_CLOSE, label: Rata-rata Hari Selesai, type: number}
+
+  - page: 410
+    title: Aging Issue Terbuka
+    group: reports
+    view: ISSUE_AGING_V
+    sort: AGE_DAYS
+    icon: fa-clock-o
+    help: Issue yang belum CLOSED, diurutkan dari yang paling lama. Overdue = Y bila melewati target.
+    req: REQ-5.2
+    columns:
+      - {name: ISSUE_NO, label: No. Issue}
+      - {name: TITLE, label: Judul}
+      - {name: PROJECT_CODE, label: Proyek}
+      - {name: MODULE_NAME, label: Modul}
+      - {name: PRIORITY, label: Prioritas}
+      - {name: STATUS, label: Status}
+      - {name: PIC_NAME, label: PIC}
+      - {name: LOG_DATE, label: Tanggal Log, type: date}
+      - {name: DUE_DATE, label: Target, type: date}
+      - {name: AGE_DAYS, label: Umur (hari), type: number}
+      - {name: OVERDUE_YN, label: Overdue}
+
+dashboard:
+  title: Log & Issue Tracker
+  subtitle: Issue testing/UAT, log tracker KCSI, dan progres development.
+  kpis:
+    - {label: Issue Terbuka, icon: fa-bug, req: REQ-5.3, sql: "select count(*) from apx_lit_issues where status <> 'CLOSED'"}
+    - {label: P0 Terbuka, icon: fa-exclamation-triangle, req: REQ-5.3, sql: "select count(*) from apx_lit_issues where status <> 'CLOSED' and priority = 'P0'"}
+    - {label: Perlu Fixing, icon: fa-wrench, req: REQ-5.3, sql: "select count(*) from apx_lit_issues where status = 'NEED_FIXING'"}
+    - {label: Ditutup 30 Hari, icon: fa-check-circle-o, req: REQ-5.3, sql: "select count(*) from apx_lit_issues where status = 'CLOSED' and close_date >= trunc(sysdate) - 30"}
+  charts:
+    - title: Issue per Status
+      type: pie
+      req: REQ-5.3
+      series:
+        - {name: Issue, sql: "select initcap(replace(status, '_', ' ')) label, count(*) value from apx_lit_issues group by status"}
+    - title: Issue Terbuka per Modul
+      type: bar
+      req: REQ-5.3
+      series:
+        - {name: Terbuka, sql: "select nvl(m.module_name, '(Tanpa Modul)') label, count(*) value from apx_lit_issues i left join apx_lit_modules m on m.module_id = i.module_id where i.status <> 'CLOSED' group by m.module_name"}
+
+users:
+  - {username: LIT_ADMIN, roles: [ADMIN], name: Admin}
+  - {username: LIT_PM, roles: [PM], name: Project Lead}
+  - {username: LIT_DEV, roles: [DEVELOPER], name: Developer}
+  - {username: LIT_TESTER, roles: [TESTER], name: Tester}
+  - {username: LIT_E2E, roles: [TESTER], name: E2E Test}
+
+custom_sql:
+  - database/custom/01_issue_pkg.sql
+  - database/custom/02_views.sql
+seed_sql:
+  - database/seed/01_demo_data.sql

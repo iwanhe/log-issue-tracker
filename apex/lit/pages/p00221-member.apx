@@ -1,0 +1,477 @@
+page 221 (
+    name: Anggota Tim
+    alias: MEMBER
+    title: Anggota Tim
+    pageGroup: @master-data
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/drawer
+        templateOptions: [
+            #DEFAULT#
+            js-dialog-class-t-Drawer--pullOutEnd
+        ]
+    }
+    dialog {
+        chained: false
+    }
+    security {
+        authorizationScheme: @master-data
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Orang yang melaporkan issue (Raised By) dan PIC penyelesaian.
+            
+            ## When to Use
+            
+            Dibuka dari halaman list 220 (members) untuk create/edit satu record.
+            
+            ## AI Guidance
+            
+            Form pendek; simpan dengan Create/Apply Changes. Logika validasi di database (trigger/constraint).
+            
+            ## Source
+            
+            Generated dari app.yaml entities.MEMBERS (form_style: drawer). Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-3.2, REQ-4.1, REQ-4.2 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region members (
+        name: Anggota Tim
+        type: form
+        source {
+            location: localDatabase
+            tableName: APX_LIT_MEMBERS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Membuat dan mengubah satu record Anggota Tim.
+                Pattern role: Single-record form (drawer).
+                AI guidance: Validasi bisnis ada di trigger apx_lit_members_trg dan package; item ini hanya UI.
+                ```
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    pageItem P221_MEMBER_ID (
+        type: hidden
+        layout {
+            sequence: 5
+            region: @members
+            slot: regionBody
+        }
+        source {
+            formRegion: @members
+            column: MEMBER_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P221_MEMBER_NAME (
+        type: textField
+        label {
+            label: Nama
+            alignment: right
+        }
+        layout {
+            sequence: 15
+            region: @members
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+            maxLength: 100
+        }
+        source {
+            formRegion: @members
+            column: MEMBER_NAME
+            dataType: varchar2
+        }
+    )
+
+    pageItem P221_MEMBER_ROLE (
+        type: selectList
+        label {
+            label: Peran
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @members-member-role
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 25
+            region: @members
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @members
+            column: MEMBER_ROLE
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: TESTER
+        }
+    )
+
+    pageItem P221_COMPANY (
+        type: textField
+        label {
+            label: Perusahaan
+            alignment: right
+        }
+        layout {
+            sequence: 35
+            region: @members
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 20
+        }
+        source {
+            formRegion: @members
+            column: COMPANY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P221_EMAIL (
+        type: textField
+        label {
+            label: Email
+            alignment: right
+        }
+        settings {
+            subtype: email
+            textCase: lower
+        }
+        layout {
+            sequence: 45
+            region: @members
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+        }
+        validation {
+            maxLength: 255
+        }
+        source {
+            formRegion: @members
+            column: EMAIL
+            dataType: varchar2
+        }
+    )
+
+    pageItem P221_APEX_USERNAME (
+        type: textField
+        label {
+            label: Username APEX
+            alignment: right
+        }
+        layout {
+            sequence: 55
+            region: @members
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 100
+        }
+        source {
+            formRegion: @members
+            column: APEX_USERNAME
+            dataType: varchar2
+        }
+    )
+
+    pageItem P221_ACTIVE_YN (
+        type: selectList
+        label {
+            label: Aktif
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @yes-no
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 65
+            region: @members
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @members
+            column: ACTIVE_YN
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P221_MEMBER_ID is not null
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Apply Changes
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P221_MEMBER_ID is not null
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Create
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P221_MEMBER_ID is null
+        }
+    )
+
+    dynamicAction on-click-cancel-close-dialog (
+        name: ON_CLICK_CANCEL_CLOSE_DIALOG
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    validation format-email (
+        name: FORMAT_EMAIL
+        execution {
+            sequence: 510
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P221_EMAIL is null or regexp_like(lower(trim(:P221_EMAIL)), '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$')
+        }
+        error {
+            errorMessage: Format email tidak valid (contoh: nama@domain.co.id).
+            displayLocation: inlineWithFieldAndInNotification
+            associatedItem: @P221_EMAIL
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,CREATE
+        }
+    )
+
+    process init-members-form (
+        name: INIT_MEMBERS_FORM
+        type: formInitialization
+        formRegion: @members
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 900221001
+        }
+    )
+
+    process save-members (
+        name: SAVE_MEMBERS
+        type: formAutoRowProcessing
+        formRegion: @members
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 900221002
+        }
+    )
+
+    process close-dialog (
+        name: CLOSE_DIALOG
+        type: closeDialog
+        settings {
+            showSuccessMessages: true
+        }
+        execution {
+            sequence: 50
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: DELETE,SAVE,CREATE
+        }
+        advanced {
+            executionMappingIdentifier: 900221003
+        }
+    )
+
+)

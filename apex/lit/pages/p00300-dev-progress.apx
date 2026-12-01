@@ -1,0 +1,417 @@
+page 300 (
+    name: Progres Development
+    alias: DEV-PROGRESS
+    title: Progres Development
+    pageGroup: @progress
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    security {
+        authorizationScheme: @app-users
+    }
+    help {
+        helpText: Satu baris per item pekerjaan (form/fungsi). Perbarui status development dan status testing setiap ada perubahan.
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Timesheet progres development per form, pengganti lembar Timesheet Progress.
+            
+            ## When to Use
+            
+            Mencari, memfilter, dan membuka Progres Development. Create/Edit membuka form modal di halaman 301 (dev-task).
+            
+            ## AI Guidance
+            
+            Pola list: Interactive Report dari view apx_lit_dev_tasks_v (MVC: region membaca view, bukan tabel). Kolom ref tampil sebagai <KOLOM>_DSP. Hak akses list app-users, create/edit dev-progress.
+            
+            ## Source
+            
+            Generated dari app.yaml entities.DEV_TASKS. Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-3.4, REQ-4.3, REQ-4.4 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region breadcrumb (
+        name: Breadcrumb
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region dev-tasks (
+        name: Progres Development
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select dev_task_id, project_id_dsp, module_id_dsp, form_function, developer_id_dsp, start_dev, end_dev, dev_status, testing_date, testing_status, updated_by, updated_on
+                  from apx_lit_dev_tasks_v
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Menampilkan Progres Development yang bisa dicari dan difilter.
+                Pattern role: Browse list (Interactive Report).
+                AI guidance: Tambah kolom lewat columns di app.yaml (list: true/false), bukan dengan mengubah query ini.
+                ```
+        }
+        link {
+            linkColumn: customTarget
+            target: {
+                page: 301
+                items: {
+                    P301_DEV_TASK_ID: \#DEV_TASK_ID#\
+                }
+                clearCache: 301
+            }
+            linkIcon: <span aria-label="Edit"><span class="fa fa-edit" aria-hidden="true" title="Edit"></span></span>
+        }
+        pagination {
+            type: rowRangesXToY
+        }
+        messages {
+            whenNoDataFound: Tidak ada data.
+        }
+        actionsMenu {
+            subscription: false
+        }
+
+        column DEV_TASK_ID (
+            type: hidden
+            heading {
+                heading: ID
+            }
+            layout {
+                sequence: 1
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column PROJECT_ID_DSP (
+            type: plainText
+            heading {
+                heading: Proyek
+            }
+            layout {
+                sequence: 2
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        column MODULE_ID_DSP (
+            type: plainText
+            heading {
+                heading: Modul
+            }
+            layout {
+                sequence: 3
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column FORM_FUNCTION (
+            type: plainText
+            heading {
+                heading: Form / Fungsi
+            }
+            layout {
+                sequence: 4
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: D
+            }
+        )
+
+        column DEVELOPER_ID_DSP (
+            type: plainText
+            heading {
+                heading: Developer
+            }
+            layout {
+                sequence: 5
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: E
+            }
+        )
+
+        column START_DEV (
+            type: plainText
+            heading {
+                heading: Mulai Development
+            }
+            layout {
+                sequence: 6
+            }
+            source {
+                dataType: date
+            }
+            advanced {
+                endUserAlias: F
+            }
+        )
+
+        column END_DEV (
+            type: plainText
+            heading {
+                heading: Selesai Development
+            }
+            layout {
+                sequence: 7
+            }
+            source {
+                dataType: date
+            }
+            advanced {
+                endUserAlias: G
+            }
+        )
+
+        column DEV_STATUS (
+            type: plainText
+            heading {
+                heading: Status Development
+            }
+            layout {
+                sequence: 8
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: H
+            }
+        )
+
+        column TESTING_DATE (
+            type: plainText
+            heading {
+                heading: Tanggal Testing
+            }
+            layout {
+                sequence: 9
+            }
+            source {
+                dataType: date
+            }
+            advanced {
+                endUserAlias: I
+            }
+        )
+
+        column TESTING_STATUS (
+            type: plainText
+            heading {
+                heading: Status Testing
+            }
+            layout {
+                sequence: 10
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: J
+            }
+        )
+
+        column UPDATED_BY (
+            type: plainText
+            heading {
+                heading: Diubah Oleh
+            }
+            layout {
+                sequence: 11
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: K
+            }
+        )
+
+        column UPDATED_ON (
+            type: plainText
+            heading {
+                heading: Diubah
+            }
+            layout {
+                sequence: 12
+            }
+            source {
+                dataType: date
+            }
+            advanced {
+                endUserAlias: L
+            }
+        )
+
+        savedReport 300001 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 50
+            }
+
+            displayColumn PROJECT_ID_DSP (
+                sequence: 1
+            )
+
+            displayColumn MODULE_ID_DSP (
+                sequence: 2
+            )
+
+            displayColumn FORM_FUNCTION (
+                sequence: 3
+            )
+
+            displayColumn DEVELOPER_ID_DSP (
+                sequence: 4
+            )
+
+            displayColumn START_DEV (
+                sequence: 5
+            )
+
+            displayColumn END_DEV (
+                sequence: 6
+            )
+
+            displayColumn DEV_STATUS (
+                sequence: 7
+            )
+
+            displayColumn TESTING_DATE (
+                sequence: 8
+            )
+
+            displayColumn TESTING_STATUS (
+                sequence: 9
+            )
+
+            displayColumn UPDATED_BY (
+                sequence: 10
+            )
+
+            displayColumn UPDATED_ON (
+                sequence: 11
+            )
+
+            sort (
+                column: FORM_FUNCTION
+                sort {
+                    sequence: 1
+                }
+            )
+
+        )
+
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Create
+        layout {
+            sequence: 10
+            region: @dev-tasks
+            slot: rightOfInteractiveReportSearchBar
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 301
+                clearCache: 301
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @dev-progress
+        }
+    )
+
+    dynamicAction on-dialog-closed-refresh-report (
+        name: ON_DIALOG_CLOSED_REFRESH_REPORT
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @dev-tasks
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @dev-tasks
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)

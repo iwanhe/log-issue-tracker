@@ -1,0 +1,161 @@
+breadcrumb breadcrumb (
+    name: Breadcrumb
+
+    entry home (
+        name: Home
+        pageNumber: 100
+        execution {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 100
+            }
+        }
+    )
+
+    entry issues (
+        name: Issue
+        pageNumber: 310
+        execution {
+            sequence: 20
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 310
+            }
+        }
+    )
+
+    entry issue-detail (
+        name: Detail Issue
+        pageNumber: 312
+        execution {
+            sequence: 30
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 312
+            }
+        }
+    )
+
+    entry dev-progress (
+        name: Progres Development
+        pageNumber: 300
+        execution {
+            sequence: 40
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 300
+            }
+        }
+    )
+
+    entry projects (
+        name: Proyek
+        pageNumber: 200
+        execution {
+            sequence: 50
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 200
+            }
+        }
+    )
+
+    entry modules (
+        name: Modul
+        pageNumber: 210
+        execution {
+            sequence: 60
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 210
+            }
+        }
+    )
+
+    entry members (
+        name: Anggota Tim
+        pageNumber: 220
+        execution {
+            sequence: 70
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 220
+            }
+        }
+    )
+
+    entry rekap-issue-per-modul (
+        name: Rekap Issue per Modul
+        pageNumber: 400
+        execution {
+            sequence: 80
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 400
+            }
+        }
+    )
+
+    entry aging-issue-terbuka (
+        name: Aging Issue Terbuka
+        pageNumber: 410
+        execution {
+            sequence: 90
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 410
+            }
+        }
+    )
+
+    entry users-roles (
+        name: Users & Roles
+        pageNumber: 500
+        execution {
+            sequence: 100
+        }
+        appearance {
+            parentEntry: @home
+        }
+        link {
+            target: {
+                page: 500
+            }
+        }
+    )
+
+)

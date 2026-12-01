@@ -1,0 +1,308 @@
+page 100 (
+    name: Home
+    alias: HOME
+    title: Home
+    pageGroup: @home
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    navigation {
+        cursorFocus: doNotFocusCursor
+    }
+    security {
+        authorizationScheme: @app-users
+        pageAccessProtection: argumentsMustHaveChecksum
+        formAutoComplete: false
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Ringkasan kondisi aplikasi: KPI dan chart utama.
+            
+            ## When to Use
+            
+            Halaman pertama setelah login; titik awal navigasi.
+            
+            ## AI Guidance
+            
+            Pola dashboard: metric card di atas (2-4 KPI sebanding), chart dua kolom di bawah. KPI dari view apx_lit_dash_kpi_v (satu baris per KPI).
+            
+            ## Source
+            
+            Generated dari app.yaml dashboard. Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-5.3 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region app-name (
+        name: Home
+        title: Log & Issue Tracker
+        type: staticContent
+        source {
+            htmlCode: Issue testing/UAT, log tracker KCSI, dan progres development.
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/hero
+            templateOptions: #DEFAULT#
+        }
+        image {
+            fileUrl: #APP_FILES#icons/app-icon-512.png
+        }
+        comments {
+            comments:
+                ```
+                Intent: Judul dan konteks singkat aplikasi.
+                Pattern role: Dashboard header.
+                AI guidance: Ringkas; jangan dipakai untuk instruksi panjang.
+                ```
+        }
+    )
+
+    region kpi (
+        name: Ringkasan
+        type: themeTemplateComponent/metricCard
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select seq, icon, label, metric_value
+                  from apx_lit_dash_kpi_v
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: SEQ
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/blank-with-attributes-no-grid
+            templateOptions: [
+                #DEFAULT#
+                margin-bottom-md
+            ]
+        }
+        accessibility {
+            landmarkType: region
+        }
+        comments {
+            comments:
+                ```
+                Intent: KPI utama untuk dipindai cepat.
+                Pattern role: KPI summary (Metric Card).
+                AI guidance: Pakai 2-4 KPI yang sebanding; ubah lewat dashboard.kpis (label, sql, icon) di app.yaml.
+                ```
+        }
+        componentAppearance {
+            display: report
+        }
+        settings {
+            metric: &METRIC_VALUE.
+            metricCssClasses: u-text-subheading-md
+            meta: &LABEL.
+            layout: 4Columns
+        }
+        plugin-avatar {
+            displayAvatar: true
+            icon: &ICON.
+            style: subtle
+            position: inline
+        }
+
+        column SEQ (
+            layout {
+                sequence: 10
+            }
+            source {
+                databaseColumn: SEQ
+                dataType: number
+            }
+        )
+
+        column ICON (
+            layout {
+                sequence: 20
+            }
+            source {
+                databaseColumn: ICON
+                dataType: varchar2
+            }
+        )
+
+        column LABEL (
+            layout {
+                sequence: 30
+            }
+            source {
+                databaseColumn: LABEL
+                dataType: varchar2
+            }
+        )
+
+        column METRIC_VALUE (
+            layout {
+                sequence: 40
+            }
+            source {
+                databaseColumn: METRIC_VALUE
+                dataType: number
+            }
+            appearance {
+                formatMask: 999G999G999G999G990
+            }
+        )
+
+    )
+
+    region chart-1 (
+        name: Issue per Status
+        type: chart
+        layout {
+            sequence: 40
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        comments {
+            comments:
+                ```
+                Intent: Visualisasi Issue per Status.
+                Pattern role: Dashboard chart (pie).
+                AI guidance: Data dari view apx_lit_dash_c1_s*_v (kolom LABEL, VALUE); ubah sql-nya di dashboard.charts app.yaml.
+                ```
+        }
+        chart {
+            type: pie
+        }
+        performance {
+            lazyLoading: false
+        }
+        value {
+            format: decimal
+            decimalPlaces: 0
+        }
+        legend {
+            show: false
+        }
+
+        series series-1 (
+            name: Issue
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select label, value
+                      from apx_lit_dash_c1_s1_v
+                    ```
+            }
+            columnMapping {
+                label: LABEL
+                value: VALUE
+            }
+            label {
+                show: true
+            }
+            performance {
+                maxRowsToProcess: 50
+            }
+        )
+
+    )
+
+    region chart-2 (
+        name: Issue Terbuka per Modul
+        type: chart
+        layout {
+            sequence: 50
+            slot: body
+            startNewRow: false
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        comments {
+            comments:
+                ```
+                Intent: Visualisasi Issue Terbuka per Modul.
+                Pattern role: Dashboard chart (bar).
+                AI guidance: Data dari view apx_lit_dash_c2_s*_v (kolom LABEL, VALUE); ubah sql-nya di dashboard.charts app.yaml.
+                ```
+        }
+        performance {
+            lazyLoading: false
+        }
+        legend {
+            show: false
+        }
+
+        series series-1 (
+            name: Terbuka
+            execution {
+                sequence: 10
+            }
+            source {
+                type: sqlQuery
+                sqlQuery:
+                    ```sql
+                    select label, value
+                      from apx_lit_dash_c2_s1_v
+                    ```
+            }
+            columnMapping {
+                label: LABEL
+                value: VALUE
+            }
+            label {
+                show: false
+            }
+            performance {
+                maxRowsToProcess: 50
+            }
+        )
+
+        axis x (
+            name: x
+            majorTicks {
+                show: auto
+            }
+        )
+
+        axis y (
+            name: y
+            value {
+                format: decimal
+                decimalPlaces: 0
+            }
+            majorTicks {
+                show: auto
+            }
+        )
+
+    )
+
+)

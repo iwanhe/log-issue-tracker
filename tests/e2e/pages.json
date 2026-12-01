@@ -1,0 +1,254 @@
+{
+  "app": "LIT",
+  "schemes": {
+    "app-users": null,
+    "admin-rights": [
+      "ADMIN"
+    ],
+    "master-data": [
+      "PM"
+    ],
+    "issue-entry": [
+      "TESTER",
+      "DEVELOPER",
+      "PM"
+    ],
+    "dev-progress": [
+      "DEVELOPER",
+      "PM"
+    ]
+  },
+  "users": [
+    {
+      "username": "LIT_ADMIN",
+      "roles": [
+        "ADMIN"
+      ]
+    },
+    {
+      "username": "LIT_PM",
+      "roles": [
+        "PM"
+      ]
+    },
+    {
+      "username": "LIT_DEV",
+      "roles": [
+        "DEVELOPER"
+      ]
+    },
+    {
+      "username": "LIT_TESTER",
+      "roles": [
+        "TESTER"
+      ]
+    },
+    {
+      "username": "LIT_E2E",
+      "roles": [
+        "TESTER"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "alias": "home",
+      "no": 100,
+      "title": "Home",
+      "auth": "app-users"
+    },
+    {
+      "alias": "projects",
+      "no": 200,
+      "title": "Proyek",
+      "auth": "app-users",
+      "create_auth": "master-data"
+    },
+    {
+      "alias": "modules",
+      "no": 210,
+      "title": "Modul",
+      "auth": "app-users",
+      "create_auth": "master-data"
+    },
+    {
+      "alias": "members",
+      "no": 220,
+      "title": "Anggota Tim",
+      "auth": "app-users",
+      "create_auth": "master-data"
+    },
+    {
+      "alias": "dev-progress",
+      "no": 300,
+      "title": "Progres Development",
+      "auth": "app-users",
+      "create_auth": "dev-progress"
+    },
+    {
+      "alias": "issues",
+      "no": 310,
+      "title": "Issue",
+      "auth": "app-users",
+      "create_auth": "issue-entry"
+    },
+    {
+      "alias": "issue-detail",
+      "no": 312,
+      "title": "Detail Issue",
+      "auth": "app-users"
+    },
+    {
+      "alias": "issue-notes",
+      "no": 320,
+      "title": "Catatan Issue",
+      "auth": "app-users",
+      "create_auth": "issue-entry"
+    },
+    {
+      "alias": "rekap-issue-per-modul",
+      "no": 400,
+      "title": "Rekap Issue per Modul",
+      "auth": "app-users"
+    },
+    {
+      "alias": "aging-issue-terbuka",
+      "no": 410,
+      "title": "Aging Issue Terbuka",
+      "auth": "app-users"
+    }
+  ],
+  "access": [
+    {
+      "alias": "home",
+      "no": 100,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "projects",
+      "no": 200,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "project",
+      "no": 201,
+      "auth": "master-data",
+      "modal": true,
+      "openers": [
+        200
+      ]
+    },
+    {
+      "alias": "modules",
+      "no": 210,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "module",
+      "no": 211,
+      "auth": "master-data",
+      "modal": true,
+      "openers": [
+        210
+      ]
+    },
+    {
+      "alias": "members",
+      "no": 220,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "member",
+      "no": 221,
+      "auth": "master-data",
+      "modal": true,
+      "openers": [
+        220
+      ]
+    },
+    {
+      "alias": "dev-progress",
+      "no": 300,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "dev-task",
+      "no": 301,
+      "auth": "dev-progress",
+      "modal": true,
+      "openers": [
+        300
+      ]
+    },
+    {
+      "alias": "issues",
+      "no": 310,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "issue",
+      "no": 311,
+      "auth": "issue-entry",
+      "modal": true,
+      "openers": [
+        310,
+        312
+      ]
+    },
+    {
+      "alias": "issue-detail",
+      "no": 312,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "issue-notes",
+      "no": 320,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "issue-note",
+      "no": 321,
+      "auth": "issue-entry",
+      "modal": true,
+      "openers": [
+        312,
+        320
+      ]
+    },
+    {
+      "alias": "rekap-issue-per-modul",
+      "no": 400,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "aging-issue-terbuka",
+      "no": 410,
+      "auth": "app-users",
+      "modal": false
+    },
+    {
+      "alias": "users-roles",
+      "no": 500,
+      "auth": "admin-rights",
+      "modal": false
+    },
+    {
+      "alias": "user-role",
+      "no": 501,
+      "auth": "admin-rights",
+      "modal": true,
+      "openers": [
+        500
+      ]
+    }
+  ]
+}

@@ -1,0 +1,312 @@
+page 400 (
+    name: Rekap Issue per Modul
+    alias: REKAP-ISSUE-PER-MODUL
+    title: Rekap Issue per Modul
+    pageGroup: @reports
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    security {
+        authorizationScheme: @app-users
+    }
+    help {
+        helpText: Jumlah issue per proyek dan modul menurut status, P0 terbuka, dan rata-rata hari penyelesaian.
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Jumlah issue per proyek dan modul menurut status, P0 terbuka, dan rata-rata hari penyelesaian.
+            
+            ## When to Use
+            
+            Analisis read-only; export lewat menu Actions Interactive Report.
+            
+            ## AI Guidance
+            
+            Query ada di view apx_lit_issue_summary_v (database/custom). Ubah view-nya, lalu sesuaikan reports.columns di app.yaml.
+            
+            ## Source
+            
+            Generated dari app.yaml reports (page 400). Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-5.1 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region breadcrumb (
+        name: Breadcrumb
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region rekap-issue-per-modul (
+        name: Rekap Issue per Modul
+        type: interactiveReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select project_code, module_name, total_issues, open_cnt, need_fixing_cnt, retest_cnt, closed_cnt, p0_open_cnt, avg_days_to_close
+                  from apx_lit_issue_summary_v
+                ```
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/interactive-report
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Menampilkan Rekap Issue per Modul.
+                Pattern role: Read-only report (Interactive Report).
+                ```
+        }
+        pagination {
+            type: rowRangesXToY
+        }
+        messages {
+            whenNoDataFound: Tidak ada data.
+        }
+        actionsMenu {
+            subscription: false
+        }
+
+        column PROJECT_CODE (
+            type: plainText
+            heading {
+                heading: Proyek
+            }
+            layout {
+                sequence: 1
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: A
+            }
+        )
+
+        column MODULE_NAME (
+            type: plainText
+            heading {
+                heading: Modul
+            }
+            layout {
+                sequence: 2
+            }
+            source {
+                dataType: varchar2
+            }
+            advanced {
+                endUserAlias: B
+            }
+        )
+
+        column TOTAL_ISSUES (
+            type: plainText
+            heading {
+                heading: Total
+                alignment: end
+            }
+            layout {
+                sequence: 3
+                columnAlignment: end
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: C
+            }
+        )
+
+        column OPEN_CNT (
+            type: plainText
+            heading {
+                heading: Open
+                alignment: end
+            }
+            layout {
+                sequence: 4
+                columnAlignment: end
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: D
+            }
+        )
+
+        column NEED_FIXING_CNT (
+            type: plainText
+            heading {
+                heading: Need Fixing
+                alignment: end
+            }
+            layout {
+                sequence: 5
+                columnAlignment: end
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: E
+            }
+        )
+
+        column RETEST_CNT (
+            type: plainText
+            heading {
+                heading: Retest
+                alignment: end
+            }
+            layout {
+                sequence: 6
+                columnAlignment: end
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: F
+            }
+        )
+
+        column CLOSED_CNT (
+            type: plainText
+            heading {
+                heading: Closed
+                alignment: end
+            }
+            layout {
+                sequence: 7
+                columnAlignment: end
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: G
+            }
+        )
+
+        column P0_OPEN_CNT (
+            type: plainText
+            heading {
+                heading: P0 Terbuka
+                alignment: end
+            }
+            layout {
+                sequence: 8
+                columnAlignment: end
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: H
+            }
+        )
+
+        column AVG_DAYS_TO_CLOSE (
+            type: plainText
+            heading {
+                heading: Rata-rata Hari Selesai
+                alignment: end
+            }
+            layout {
+                sequence: 9
+                columnAlignment: end
+            }
+            source {
+                dataType: number
+            }
+            advanced {
+                endUserAlias: I
+            }
+        )
+
+        savedReport 400001 (
+            visibility: primaryDefault
+            view {
+                rowsPerPage: 50
+            }
+
+            displayColumn PROJECT_CODE (
+                sequence: 1
+            )
+
+            displayColumn MODULE_NAME (
+                sequence: 2
+            )
+
+            displayColumn TOTAL_ISSUES (
+                sequence: 3
+            )
+
+            displayColumn OPEN_CNT (
+                sequence: 4
+            )
+
+            displayColumn NEED_FIXING_CNT (
+                sequence: 5
+            )
+
+            displayColumn RETEST_CNT (
+                sequence: 6
+            )
+
+            displayColumn CLOSED_CNT (
+                sequence: 7
+            )
+
+            displayColumn P0_OPEN_CNT (
+                sequence: 8
+            )
+
+            displayColumn AVG_DAYS_TO_CLOSE (
+                sequence: 9
+            )
+
+            sort (
+                column: PROJECT_CODE
+                sort {
+                    sequence: 1
+                }
+            )
+
+        )
+
+    )
+
+)

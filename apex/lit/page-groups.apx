@@ -1,0 +1,23 @@
+pageGroup home (
+    name: Home
+)
+
+pageGroup issues (
+    name: Issue Tracker
+)
+
+pageGroup progress (
+    name: Progres Development
+)
+
+pageGroup master-data (
+    name: Master Data
+)
+
+pageGroup reports (
+    name: Laporan
+)
+
+pageGroup administration (
+    name: Administration
+)

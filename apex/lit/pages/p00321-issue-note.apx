@@ -1,0 +1,390 @@
+page 321 (
+    name: Catatan Issue
+    alias: ISSUE-NOTE
+    title: Catatan Issue
+    pageGroup: @issues
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        chained: false
+        resizable: true
+    }
+    security {
+        authorizationScheme: @issue-entry
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Riwayat tindak lanjut per issue (retest, root cause, datafix).
+            
+            ## When to Use
+            
+            Dibuka dari halaman list 320 (issue-notes) untuk create/edit satu record.
+            
+            ## AI Guidance
+            
+            Form pendek; simpan dengan Create/Apply Changes. Logika validasi di database (trigger/constraint).
+            
+            ## Source
+            
+            Generated dari app.yaml entities.ISSUE_NOTES (form_style: modal). Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-3.3, REQ-4.11, REQ-4.12 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region issue-notes (
+        name: Catatan Issue
+        type: form
+        source {
+            location: localDatabase
+            tableName: APX_LIT_ISSUE_NOTES
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Membuat dan mengubah satu record Catatan Issue.
+                Pattern role: Single-record form (modal).
+                AI guidance: Validasi bisnis ada di trigger apx_lit_issue_notes_trg dan package; item ini hanya UI.
+                ```
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    pageItem P321_NOTE_ID (
+        type: hidden
+        layout {
+            sequence: 5
+            region: @issue-notes
+            slot: regionBody
+        }
+        source {
+            formRegion: @issue-notes
+            column: NOTE_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P321_ISSUE_ID (
+        type: selectList
+        label {
+            label: Issue
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @issues
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 15
+            region: @issue-notes
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @issue-notes
+            column: ISSUE_ID
+            dataType: number
+        }
+    )
+
+    pageItem P321_NOTE_DATE (
+        type: datePicker
+        label {
+            label: Tanggal
+            alignment: right
+        }
+        layout {
+            sequence: 25
+            region: @issue-notes
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @issue-notes
+            column: NOTE_DATE
+            dataType: date
+        }
+        default {
+            type: sqlQuerySingleValue
+            sqlQuerySingleValue: select trunc(sysdate) from dual
+        }
+    )
+
+    pageItem P321_NOTE_BY (
+        type: displayOnly
+        label {
+            label: Dicatat Oleh
+            alignment: right
+        }
+        settings {
+            sendOnPageSubmit: false
+        }
+        layout {
+            sequence: 35
+            region: @issue-notes
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+        }
+        source {
+            formRegion: @issue-notes
+            column: NOTE_BY
+            dataType: varchar2
+            queryOnly: true
+        }
+    )
+
+    pageItem P321_NOTE_TEXT (
+        type: textarea
+        label {
+            label: Catatan
+            alignment: right
+        }
+        layout {
+            sequence: 45
+            region: @issue-notes
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 3
+        }
+        validation {
+            valueRequired: true
+            maxLength: 4000
+        }
+        source {
+            formRegion: @issue-notes
+            column: NOTE_TEXT
+            dataType: varchar2
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P321_NOTE_ID is not null
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Apply Changes
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P321_NOTE_ID is not null
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Create
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P321_NOTE_ID is null
+        }
+    )
+
+    dynamicAction on-click-cancel-close-dialog (
+        name: ON_CLICK_CANCEL_CLOSE_DIALOG
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    process init-issue-notes-form (
+        name: INIT_ISSUE_NOTES_FORM
+        type: formInitialization
+        formRegion: @issue-notes
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 900321001
+        }
+    )
+
+    process save-issue-notes (
+        name: SAVE_ISSUE_NOTES
+        type: formAutoRowProcessing
+        formRegion: @issue-notes
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 900321002
+        }
+    )
+
+    process close-dialog (
+        name: CLOSE_DIALOG
+        type: closeDialog
+        settings {
+            showSuccessMessages: true
+        }
+        execution {
+            sequence: 50
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: DELETE,SAVE,CREATE
+        }
+        advanced {
+            executionMappingIdentifier: 900321003
+        }
+    )
+
+)

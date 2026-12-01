@@ -1,0 +1,305 @@
+list navigation-bar (
+    name: Navigation Bar
+
+    entry --- (
+        label: ---
+        layout {
+            sequence: 20
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                type: url
+                url: separator
+            }
+        }
+        serverSideCondition {
+            type: userIsAuthenticated
+        }
+    )
+
+    entry app-user (
+        label: &APP_USER.
+        icon {
+            imageIconCssClasses: fa-user
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                type: url
+                url: #
+            }
+        }
+        userDefinedAttributes {
+            2: has-username
+        }
+    )
+
+    entry sign-out (
+        label: Sign Out
+        icon {
+            imageIconCssClasses: fa-sign-out
+        }
+        layout {
+            sequence: 30
+            parentEntry: @app-user
+        }
+        link {
+            target: {
+                type: url
+                url: &LOGOUT_URL.
+            }
+        }
+        serverSideCondition {
+            type: userIsAuthenticated
+        }
+    )
+
+)
+
+list navigation-menu (
+    name: Navigation Menu
+
+    entry home (
+        label: Home
+        icon {
+            imageIconCssClasses: fa-home
+        }
+        layout {
+            sequence: 10
+        }
+        link {
+            target: {
+                page: 100
+            }
+        }
+    )
+
+    entry grp-issues (
+        label: Issue Tracker
+        icon {
+            imageIconCssClasses: fa-bug
+        }
+        layout {
+            sequence: 20
+        }
+        link {
+            target: {
+                page: 310
+            }
+        }
+    )
+
+    entry issues (
+        label: Issue
+        icon {
+            imageIconCssClasses: fa-bug
+        }
+        layout {
+            sequence: 30
+            parentEntry: @grp-issues
+        }
+        link {
+            target: {
+                page: 310
+            }
+        }
+    )
+
+    entry issue-detail (
+        label: Detail Issue
+        icon {
+            imageIconCssClasses: fa-list-alt
+        }
+        layout {
+            sequence: 40
+            parentEntry: @grp-issues
+        }
+        link {
+            target: {
+                page: 312
+            }
+        }
+    )
+
+    entry grp-progress (
+        label: Progres Development
+        icon {
+            imageIconCssClasses: fa-tasks
+        }
+        layout {
+            sequence: 50
+        }
+        link {
+            target: {
+                page: 300
+            }
+        }
+    )
+
+    entry dev-progress (
+        label: Progres Development
+        icon {
+            imageIconCssClasses: fa-tasks
+        }
+        layout {
+            sequence: 60
+            parentEntry: @grp-progress
+        }
+        link {
+            target: {
+                page: 300
+            }
+        }
+    )
+
+    entry grp-master-data (
+        label: Master Data
+        icon {
+            imageIconCssClasses: fa-database
+        }
+        layout {
+            sequence: 70
+        }
+        link {
+            target: {
+                page: 200
+            }
+        }
+    )
+
+    entry projects (
+        label: Proyek
+        icon {
+            imageIconCssClasses: fa-folder-open-o
+        }
+        layout {
+            sequence: 80
+            parentEntry: @grp-master-data
+        }
+        link {
+            target: {
+                page: 200
+            }
+        }
+    )
+
+    entry modules (
+        label: Modul
+        icon {
+            imageIconCssClasses: fa-cubes
+        }
+        layout {
+            sequence: 90
+            parentEntry: @grp-master-data
+        }
+        link {
+            target: {
+                page: 210
+            }
+        }
+    )
+
+    entry members (
+        label: Anggota Tim
+        icon {
+            imageIconCssClasses: fa-users
+        }
+        layout {
+            sequence: 100
+            parentEntry: @grp-master-data
+        }
+        link {
+            target: {
+                page: 220
+            }
+        }
+    )
+
+    entry grp-reports (
+        label: Laporan
+        icon {
+            imageIconCssClasses: fa-bar-chart
+        }
+        layout {
+            sequence: 110
+        }
+        link {
+            target: {
+                page: 400
+            }
+        }
+    )
+
+    entry rekap-issue-per-modul (
+        label: Rekap Issue per Modul
+        icon {
+            imageIconCssClasses: fa-table
+        }
+        layout {
+            sequence: 120
+            parentEntry: @grp-reports
+        }
+        link {
+            target: {
+                page: 400
+            }
+        }
+    )
+
+    entry aging-issue-terbuka (
+        label: Aging Issue Terbuka
+        icon {
+            imageIconCssClasses: fa-clock-o
+        }
+        layout {
+            sequence: 130
+            parentEntry: @grp-reports
+        }
+        link {
+            target: {
+                page: 410
+            }
+        }
+    )
+
+    entry grp-administration (
+        label: Administration
+        icon {
+            imageIconCssClasses: fa-gear
+        }
+        layout {
+            sequence: 140
+        }
+        link {
+            target: {
+                page: 500
+            }
+        }
+        security {
+            authorizationScheme: @admin-rights
+        }
+    )
+
+    entry users-roles (
+        label: Users & Roles
+        icon {
+            imageIconCssClasses: fa-user-secret
+        }
+        layout {
+            sequence: 150
+            parentEntry: @grp-administration
+        }
+        link {
+            target: {
+                page: 500
+            }
+        }
+        security {
+            authorizationScheme: @admin-rights
+        }
+    )
+
+)

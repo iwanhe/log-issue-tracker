@@ -1,0 +1,10 @@
+{
+  "name": "pandawa-apexlang",
+  "version": "1.6.0",
+  "description": "Metodologi & generator aplikasi Oracle APEX 26.2 (APEXlang) Tim PANDAWA: spec app.yaml → DDL, core approval/security/penomoran, aplikasi APEXlang, script user, CI & E2E",
+  "author": {
+    "name": "Tim PANDAWA"
+  },
+  "repository": "https://github.com/iwanhe/pandawa-apexlang",
+  "keywords": ["oracle-apex", "apexlang", "plsql", "pandawa", "generator"]
+}

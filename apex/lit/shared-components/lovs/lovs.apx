@@ -1,0 +1,359 @@
+lov yes-no (
+    name: YES_NO
+    source {
+        location: staticValues
+    }
+
+    entry y (
+        sequence: 10
+        display: Ya
+        return: Y
+    )
+
+    entry n (
+        sequence: 20
+        display: Tidak
+        return: N
+    )
+
+)
+
+lov roles (
+    name: LIT_ROLES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select role_code || ' - ' || role_name d, role_code r
+              from apx_lit_roles
+             order by role_code
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)
+
+lov projects (
+    name: APX_LIT_PROJECTS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select project_code || ' - ' || project_name d, project_id r
+              from apx_lit_projects
+             where active_yn = 'Y'
+             order by 1
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)
+
+lov modules (
+    name: APX_LIT_MODULES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select module_name d, module_id r
+              from apx_lit_modules
+             where active_yn = 'Y'
+             order by 1
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)
+
+lov members (
+    name: APX_LIT_MEMBERS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select member_name d, member_id r
+              from apx_lit_members
+             where active_yn = 'Y'
+             order by 1
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)
+
+lov members-member-role (
+    name: MEMBERS_MEMBER_ROLE
+    source {
+        location: staticValues
+    }
+
+    entry tester (
+        sequence: 10
+        display: Tester / Key User
+        return: TESTER
+    )
+
+    entry developer (
+        sequence: 20
+        display: Developer
+        return: DEVELOPER
+    )
+
+    entry pm (
+        sequence: 30
+        display: Project Lead
+        return: PM
+    )
+
+    entry user (
+        sequence: 40
+        display: User
+        return: USER
+    )
+
+)
+
+lov dev-tasks (
+    name: APX_LIT_DEV_TASKS
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select form_function d, dev_task_id r
+              from apx_lit_dev_tasks
+             order by 1
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)
+
+lov dev-tasks-dev-status (
+    name: DEV_TASKS_DEV_STATUS
+    source {
+        location: staticValues
+    }
+
+    entry not-started (
+        sequence: 10
+        display: Not Started
+        return: NOT_STARTED
+    )
+
+    entry in-development (
+        sequence: 20
+        display: In Development
+        return: IN_DEVELOPMENT
+    )
+
+    entry bugs-fixing (
+        sequence: 30
+        display: Bugs Fixing
+        return: BUGS_FIXING
+    )
+
+    entry testing (
+        sequence: 40
+        display: Testing
+        return: TESTING
+    )
+
+    entry sit (
+        sequence: 50
+        display: SIT
+        return: SIT
+    )
+
+    entry uat (
+        sequence: 60
+        display: UAT
+        return: UAT
+    )
+
+    entry ready-golive (
+        sequence: 70
+        display: Ready to Go Live
+        return: READY_GOLIVE
+    )
+
+)
+
+lov dev-tasks-testing-status (
+    name: DEV_TASKS_TESTING_STATUS
+    source {
+        location: staticValues
+    }
+
+    entry not-started (
+        sequence: 10
+        display: Not Started
+        return: NOT_STARTED
+    )
+
+    entry testing-mode (
+        sequence: 20
+        display: Testing Mode
+        return: TESTING_MODE
+    )
+
+    entry need-fixing (
+        sequence: 30
+        display: Need Fixing by Tech
+        return: NEED_FIXING
+    )
+
+    entry done (
+        sequence: 40
+        display: Done
+        return: DONE
+    )
+
+)
+
+lov issues (
+    name: APX_LIT_ISSUES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select issue_no || ' - ' || title d, issue_id r
+              from apx_lit_issues
+             order by 1
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)
+
+lov issues-status (
+    name: ISSUES_STATUS
+    source {
+        location: staticValues
+    }
+
+    entry open (
+        sequence: 10
+        display: Open
+        return: OPEN
+    )
+
+    entry need-fixing (
+        sequence: 20
+        display: Need Fixing by Tech
+        return: NEED_FIXING
+    )
+
+    entry retest (
+        sequence: 30
+        display: Retest (Testing Mode)
+        return: RETEST
+    )
+
+    entry closed (
+        sequence: 40
+        display: Closed
+        return: CLOSED
+    )
+
+)
+
+lov issues-priority (
+    name: ISSUES_PRIORITY
+    source {
+        location: staticValues
+    }
+
+    entry p0 (
+        sequence: 10
+        display: P0 - Critical
+        return: P0
+    )
+
+    entry p1 (
+        sequence: 20
+        display: P1 - High
+        return: P1
+    )
+
+    entry p2 (
+        sequence: 30
+        display: P2 - Normal
+        return: P2
+    )
+
+)
+
+lov issues-environment (
+    name: ISSUES_ENVIRONMENT
+    source {
+        location: staticValues
+    }
+
+    entry dev (
+        sequence: 10
+        display: DEV
+        return: DEV
+    )
+
+    entry staging (
+        sequence: 20
+        display: STAGING
+        return: STAGING
+    )
+
+    entry prod (
+        sequence: 30
+        display: PROD
+        return: PROD
+    )
+
+)
+
+lov issues-source (
+    name: ISSUES_SOURCE
+    source {
+        location: staticValues
+    }
+
+    entry testing (
+        sequence: 10
+        display: Testing / UAT
+        return: TESTING
+    )
+
+    entry kcsi (
+        sequence: 20
+        display: Log Tracker KCSI
+        return: KCSI
+    )
+
+)
+
+lov issue-notes (
+    name: APX_LIT_ISSUE_NOTES
+    source {
+        type: sqlQuery
+        sqlQuery:
+            ```sql
+            select note_id d, note_id r
+              from apx_lit_issue_notes
+             order by 1
+            ```
+    }
+    columnMapping {
+        return: R
+        display: D
+    }
+)

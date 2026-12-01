@@ -1,0 +1,596 @@
+page 301 (
+    name: Progres Development
+    alias: DEV-TASK
+    title: Progres Development
+    pageGroup: @progress
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        chained: false
+        resizable: true
+    }
+    security {
+        authorizationScheme: @dev-progress
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Timesheet progres development per form, pengganti lembar Timesheet Progress.
+            
+            ## When to Use
+            
+            Dibuka dari halaman list 300 (dev-progress) untuk create/edit satu record.
+            
+            ## AI Guidance
+            
+            Form pendek; simpan dengan Create/Apply Changes. Logika validasi di database (trigger/constraint).
+            
+            ## Source
+            
+            Generated dari app.yaml entities.DEV_TASKS (form_style: modal). Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-3.4, REQ-4.3, REQ-4.4 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region dev-tasks (
+        name: Progres Development
+        type: form
+        source {
+            location: localDatabase
+            tableName: APX_LIT_DEV_TASKS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Membuat dan mengubah satu record Progres Development.
+                Pattern role: Single-record form (modal).
+                AI guidance: Validasi bisnis ada di trigger apx_lit_dev_tasks_trg dan package; item ini hanya UI.
+                ```
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    pageItem P301_DEV_TASK_ID (
+        type: hidden
+        layout {
+            sequence: 5
+            region: @dev-tasks
+            slot: regionBody
+        }
+        source {
+            formRegion: @dev-tasks
+            column: DEV_TASK_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P301_PROJECT_ID (
+        type: selectList
+        label {
+            label: Proyek
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @projects
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 15
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @dev-tasks
+            column: PROJECT_ID
+            dataType: number
+        }
+    )
+
+    pageItem P301_MODULE_ID (
+        type: selectList
+        label {
+            label: Modul
+            alignment: right
+        }
+        lov {
+            type: sqlQuery
+            sqlQuery: select module_name d, module_id r from apx_lit_modules where project_id = :P301_PROJECT_ID and active_yn = 'Y' order by 1
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        cascadingLov {
+            parentItems: P301_PROJECT_ID
+            parentRequired: false
+        }
+        layout {
+            sequence: 25
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @dev-tasks
+            column: MODULE_ID
+            dataType: number
+        }
+    )
+
+    pageItem P301_FORM_FUNCTION (
+        type: textField
+        label {
+            label: Form / Fungsi
+            alignment: right
+        }
+        layout {
+            sequence: 35
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 60
+        }
+        validation {
+            valueRequired: true
+            maxLength: 200
+        }
+        source {
+            formRegion: @dev-tasks
+            column: FORM_FUNCTION
+            dataType: varchar2
+        }
+    )
+
+    pageItem P301_DESCRIPTION (
+        type: textarea
+        label {
+            label: Deskripsi
+            alignment: right
+        }
+        layout {
+            sequence: 45
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 3
+        }
+        validation {
+            maxLength: 2000
+        }
+        source {
+            formRegion: @dev-tasks
+            column: DESCRIPTION
+            dataType: varchar2
+        }
+    )
+
+    pageItem P301_DEVELOPER_ID (
+        type: selectList
+        label {
+            label: Developer
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @members
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 55
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @dev-tasks
+            column: DEVELOPER_ID
+            dataType: number
+        }
+    )
+
+    pageItem P301_START_DEV (
+        type: datePicker
+        label {
+            label: Mulai Development
+            alignment: right
+        }
+        layout {
+            sequence: 65
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        source {
+            formRegion: @dev-tasks
+            column: START_DEV
+            dataType: date
+        }
+    )
+
+    pageItem P301_END_DEV (
+        type: datePicker
+        label {
+            label: Selesai Development
+            alignment: right
+        }
+        layout {
+            sequence: 75
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        source {
+            formRegion: @dev-tasks
+            column: END_DEV
+            dataType: date
+        }
+    )
+
+    pageItem P301_DEV_STATUS (
+        type: selectList
+        label {
+            label: Status Development
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @dev-tasks-dev-status
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 85
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @dev-tasks
+            column: DEV_STATUS
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: NOT_STARTED
+        }
+    )
+
+    pageItem P301_TESTING_DATE (
+        type: datePicker
+        label {
+            label: Tanggal Testing
+            alignment: right
+        }
+        layout {
+            sequence: 95
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        source {
+            formRegion: @dev-tasks
+            column: TESTING_DATE
+            dataType: date
+        }
+    )
+
+    pageItem P301_TESTING_STATUS (
+        type: selectList
+        label {
+            label: Status Testing
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @dev-tasks-testing-status
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 105
+            region: @dev-tasks
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        validation {
+            valueRequired: true
+        }
+        source {
+            formRegion: @dev-tasks
+            column: TESTING_STATUS
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: NOT_STARTED
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P301_DEV_TASK_ID is not null
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Apply Changes
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P301_DEV_TASK_ID is not null
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Create
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P301_DEV_TASK_ID is null
+        }
+    )
+
+    dynamicAction on-click-cancel-close-dialog (
+        name: ON_CLICK_CANCEL_CLOSE_DIALOG
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    validation check-dev-tasks-1 (
+        name: END_DEV_AFTER_START
+        execution {
+            sequence: 10
+        }
+        validation {
+            type: expression
+            plsqlExpression: :P301_END_DEV is null or :P301_START_DEV is null or to_date(:P301_END_DEV) >= to_date(:P301_START_DEV)
+        }
+        error {
+            errorMessage: Tanggal selesai development tidak boleh sebelum tanggal mulai.
+            displayLocation: inlineWithFieldAndInNotification
+            associatedItem: @P301_END_DEV
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: SAVE,CREATE
+        }
+    )
+
+    process init-dev-tasks-form (
+        name: INIT_DEV_TASKS_FORM
+        type: formInitialization
+        formRegion: @dev-tasks
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 900301001
+        }
+    )
+
+    process save-dev-tasks (
+        name: SAVE_DEV_TASKS
+        type: formAutoRowProcessing
+        formRegion: @dev-tasks
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 900301002
+        }
+    )
+
+    process close-dialog (
+        name: CLOSE_DIALOG
+        type: closeDialog
+        settings {
+            showSuccessMessages: true
+        }
+        execution {
+            sequence: 50
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: DELETE,SAVE,CREATE
+        }
+        advanced {
+            executionMappingIdentifier: 900301003
+        }
+    )
+
+)

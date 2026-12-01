@@ -1,0 +1,559 @@
+page 310 (
+    name: Issue
+    alias: ISSUES
+    title: Issue
+    pageGroup: @issues
+    appearance {
+        pageTemplate: @/left-side-column
+        templateOptions: #DEFAULT#
+    }
+    security {
+        authorizationScheme: @app-users
+    }
+    help {
+        helpText: Status OPEN → NEED_FIXING → RETEST → CLOSED. Tanggal tutup terisi otomatis saat CLOSED. Tambahkan catatan tindak lanjut di halaman Detail Issue.
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Log issue testing/UAT dan log tracker KCSI dalam satu daftar dengan status seragam.
+            
+            ## When to Use
+            
+            Mencari, memfilter, dan membuka Issue. Create/Edit membuka form modal di halaman 311 (issue).
+            
+            ## AI Guidance
+            
+            Pola faceted search (faceted-report): facet di kolom kiri, hasil di body, dari view apx_lit_issues_v (MVC). Hak akses list app-users, create/edit issue-entry.
+            
+            ## Source
+            
+            Generated dari app.yaml entities.ISSUES. (list_type: faceted-report) Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-3.3, REQ-4.5, REQ-4.6, REQ-4.7, REQ-4.8, REQ-4.9, REQ-4.10, REQ-4.11 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region button-bar (
+        name: Issue
+        type: staticContent
+        source {
+            htmlCode: <span class="u-text-body-sm u-text-muted-color"><span id="total_row_count">-</span> baris</span>
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/hero
+            templateOptions: [
+                #DEFAULT#
+                t-HeroRegion--hideIcon
+            ]
+        }
+        comments {
+            comments:
+                ```
+                Intent: Judul halaman, jumlah hasil, dan tombol Create.
+                Pattern role: Page header with primary action.
+                ```
+        }
+    )
+
+    region search (
+        name: Filter
+        type: facetedSearch
+        source {
+            filteredRegion: @results
+        }
+        layout {
+            sequence: 10
+            slot: leftColumn
+        }
+        appearance {
+            template: @/blank-with-attributes-no-grid
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Mempersempit Issue berdasarkan dimensi yang bermakna.
+                Pattern role: Facets (Faceted Search).
+                AI guidance: Facet otomatis dari kolom enum, yn, ref, dan status; atur dengan facet: true/false per kolom di app.yaml.
+                ```
+        }
+        settings {
+            showTotalRowCount: selector
+            totalRowCountSelector: #total_row_count
+        }
+
+        facet P310_SEARCH (
+            type: search
+            label {
+                label: Cari
+            }
+            layout {
+                sequence: 10
+            }
+        )
+
+        facet P310_STATUS (
+            type: checkboxGroup
+            label {
+                label: Status
+            }
+            lov {
+                type: sharedComponent
+                lov: @issues-status
+            }
+            layout {
+                sequence: 20
+            }
+            listEntries {
+                maxDisplayedEntries: 7
+                allowToExclude: false
+            }
+            source {
+                databaseColumn: STATUS
+            }
+        )
+
+        facet P310_PRIORITY (
+            type: checkboxGroup
+            label {
+                label: Prioritas
+            }
+            lov {
+                type: sharedComponent
+                lov: @issues-priority
+            }
+            layout {
+                sequence: 30
+            }
+            listEntries {
+                maxDisplayedEntries: 7
+                allowToExclude: false
+            }
+            source {
+                databaseColumn: PRIORITY
+            }
+        )
+
+        facet P310_ENVIRONMENT (
+            type: checkboxGroup
+            label {
+                label: Environment
+            }
+            lov {
+                type: sharedComponent
+                lov: @issues-environment
+            }
+            layout {
+                sequence: 40
+            }
+            listEntries {
+                maxDisplayedEntries: 7
+                allowToExclude: false
+            }
+            source {
+                databaseColumn: ENVIRONMENT
+            }
+        )
+
+        facet P310_PROJECT_ID_DSP (
+            type: checkboxGroup
+            label {
+                label: Proyek
+            }
+            lov {
+                type: distinctValues
+            }
+            layout {
+                sequence: 50
+            }
+            listEntries {
+                maxDisplayedEntries: 7
+                allowToExclude: false
+            }
+            source {
+                databaseColumn: PROJECT_ID_DSP
+            }
+        )
+
+        facet P310_MODULE_ID_DSP (
+            type: checkboxGroup
+            label {
+                label: Modul
+            }
+            lov {
+                type: distinctValues
+            }
+            layout {
+                sequence: 60
+            }
+            listEntries {
+                maxDisplayedEntries: 7
+                allowToExclude: false
+            }
+            source {
+                databaseColumn: MODULE_ID_DSP
+            }
+        )
+
+        facet P310_ASSIGNED_TO_ID_DSP (
+            type: checkboxGroup
+            label {
+                label: PIC
+            }
+            lov {
+                type: distinctValues
+            }
+            layout {
+                sequence: 70
+            }
+            listEntries {
+                maxDisplayedEntries: 7
+                allowToExclude: false
+            }
+            source {
+                databaseColumn: ASSIGNED_TO_ID_DSP
+            }
+        )
+
+    )
+
+    region results (
+        name: Hasil Issue
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select issue_id
+                      ,issue_no
+                      ,status
+                      ,priority
+                      ,environment
+                      ,project_id_dsp
+                      ,module_id_dsp
+                      ,assigned_to_id_dsp
+                      ,source
+                      ,form_function
+                      ,title
+                      ,raised_by_id_dsp
+                      ,log_date
+                      ,due_date
+                      ,close_date
+                      ,updated_by
+                      ,updated_on
+                  from apx_lit_issues_v
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: ISSUE_NO
+        }
+        layout {
+            sequence: 20
+            slot: body
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--noUI
+            ]
+        }
+        comments {
+            comments:
+                ```
+                Intent: Hasil pencarian Issue yang sudah difilter facet.
+                Pattern role: Faceted search results (Classic Report).
+                AI guidance: Klik kolom judul untuk membuka form. Kolom diambil dari columns di app.yaml.
+                ```
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+            ]
+        }
+        pagination {
+            type: rowRangesXToYOfZWithPagination
+        }
+        messages {
+            whenNoDataFound: Tidak ada data.
+        }
+
+        column ISSUE_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column ISSUE_NO (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: link
+            heading {
+                heading: No. Issue
+            }
+            layout {
+                sequence: 20
+            }
+            link {
+                target: {
+                    page: 311
+                    items: {
+                        P311_ISSUE_ID: #ISSUE_ID#
+                    }
+                    clearCache: 311
+                }
+                linkText: #ISSUE_NO#
+                linkAttributes: class="u-text-bold"
+            }
+        )
+
+        column STATUS (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column PRIORITY (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Prioritas
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column ENVIRONMENT (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Environment
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column PROJECT_ID_DSP (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Proyek
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column MODULE_ID_DSP (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Modul
+            }
+            layout {
+                sequence: 70
+            }
+        )
+
+        column ASSIGNED_TO_ID_DSP (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: PIC
+            }
+            layout {
+                sequence: 80
+            }
+        )
+
+        column SOURCE (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Sumber
+            }
+            layout {
+                sequence: 90
+            }
+        )
+
+        column FORM_FUNCTION (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Form / Fungsi
+            }
+            layout {
+                sequence: 100
+            }
+        )
+
+        column TITLE (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Judul
+            }
+            layout {
+                sequence: 110
+            }
+        )
+
+        column RAISED_BY_ID_DSP (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Dilaporkan Oleh
+            }
+            layout {
+                sequence: 120
+            }
+        )
+
+        column LOG_DATE (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Tanggal Log
+            }
+            layout {
+                sequence: 130
+            }
+        )
+
+        column DUE_DATE (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Target (Due On)
+            }
+            layout {
+                sequence: 140
+            }
+        )
+
+        column CLOSE_DATE (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Tanggal Tutup
+            }
+            layout {
+                sequence: 150
+            }
+        )
+
+        column UPDATED_BY (
+            reportColumnQueryId: 16
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Diubah Oleh
+            }
+            layout {
+                sequence: 160
+            }
+        )
+
+        column UPDATED_ON (
+            reportColumnQueryId: 17
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Diubah
+            }
+            layout {
+                sequence: 170
+            }
+        )
+
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Create
+        layout {
+            sequence: 10
+            region: @button-bar
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 311
+                clearCache: 311
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @issue-entry
+        }
+    )
+
+    dynamicAction on-dialog-closed-refresh-report (
+        name: ON_DIALOG_CLOSED_REFRESH_REPORT
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @results
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @results
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)

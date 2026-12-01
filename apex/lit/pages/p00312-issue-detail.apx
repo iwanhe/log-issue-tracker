@@ -1,0 +1,701 @@
+page 312 (
+    name: Detail Issue
+    alias: ISSUE-DETAIL
+    title: Detail Issue
+    pageGroup: @issues
+    appearance {
+        pageTemplate: @/standard
+        templateOptions: #DEFAULT#
+    }
+    security {
+        authorizationScheme: @app-users
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Master-detail Issue dengan Catatan Issue dalam satu halaman.
+            
+            ## When to Use
+            
+            Meninjau Issue satu per satu sambil melihat dan mengubah Catatan Issue-nya, tanpa pindah halaman.
+            
+            ## AI Guidance
+            
+            Pola parent-child: daftar induk 4 kolom (kiri), header (Contextual Info) dan detail 8 kolom (kanan), difilter P312_ISSUE_ID. Edit header membuka form 311; tambah/edit detail membuka form detail. Aturan kunci ada di trigger, bukan di halaman.
+            
+            ## Source
+            
+            Generated dari app.yaml entities.ISSUES.workspace. Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-3.3, REQ-4.5, REQ-4.6, REQ-4.7, REQ-4.8, REQ-4.9, REQ-4.10, REQ-4.11, REQ-4.12 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region breadcrumb (
+        name: Breadcrumb
+        type: breadcrumb
+        source {
+            breadcrumb: @breadcrumb
+        }
+        layout {
+            sequence: 10
+            slot: breadcrumbBar
+        }
+        appearance {
+            template: @/title-bar
+            templateOptions: [
+                #DEFAULT#
+                t-BreadcrumbRegion--useBreadcrumbTitle
+            ]
+        }
+        componentAppearance {
+            breadcrumbTemplate: @/breadcrumb
+            templateOptions: #DEFAULT#
+        }
+    )
+
+    region list (
+        name: Daftar Issue
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select issue_id
+                      ,issue_no
+                      ,status
+                  from apx_lit_issues_v
+                ```
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: ISSUE_NO
+        }
+        layout {
+            sequence: 10
+            slot: body
+            columnSpan: 4
+        }
+        appearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Region--scrollBody
+            ]
+        }
+        comments {
+            comments:
+                ```
+                Intent: Memilih satu Issue; pilihan disimpan di P312_ISSUE_ID.
+                Pattern role: Parent list (master).
+                AI guidance: Link judul me-reload halaman ini dengan P312_ISSUE_ID. Jangan menambah JavaScript seleksi; pola ini sengaja deklaratif.
+                ```
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+            ]
+        }
+        pagination {
+            type: rowRangesXToYOfZWithPagination
+        }
+        messages {
+            whenNoDataFound: Belum ada Issue.
+        }
+
+        column ISSUE_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column ISSUE_NO (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: link
+            heading {
+                heading: Issue
+            }
+            layout {
+                sequence: 20
+            }
+            link {
+                target: {
+                    page: 312
+                    items: {
+                        P312_ISSUE_ID: #ISSUE_ID#
+                    }
+                }
+                linkText: #ISSUE_NO#
+                linkAttributes: class="u-text-bold"
+            }
+        )
+
+        column STATUS (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+    )
+
+    pageItem P312_ISSUE_ID (
+        type: hidden
+        layout {
+            sequence: 5
+            region: @list
+            slot: regionBody
+        }
+    )
+
+    region no-selection (
+        name: Belum dipilih
+        type: staticContent
+        source {
+            htmlCode: <p class="u-text-muted-color">Pilih Issue di daftar kiri untuk melihat detailnya.</p>
+        }
+        layout {
+            sequence: 20
+            slot: body
+            startNewRow: false
+            columnSpan: 8
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Empty state saat belum ada Issue dipilih.
+                Pattern role: Empty state.
+                ```
+        }
+        serverSideCondition {
+            type: itemIsNull
+            item: P312_ISSUE_ID
+        }
+    )
+
+    region detail (
+        name: Issue
+        type: staticContent
+        layout {
+            sequence: 30
+            slot: body
+            startNewRow: false
+            columnSpan: 8
+        }
+        appearance {
+            template: @/blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Wadah header dan baris detail untuk Issue terpilih.
+                Pattern role: Detail container (child).
+                ```
+        }
+        serverSideCondition {
+            type: itemIsNotNull
+            item: P312_ISSUE_ID
+        }
+    )
+
+    region header (
+        name: Issue
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select issue_id
+                      ,issue_no
+                      ,status
+                      ,priority
+                      ,environment
+                      ,project_id_dsp
+                      ,module_id_dsp
+                      ,assigned_to_id_dsp
+                      ,source
+                      ,form_function
+                      ,title
+                      ,raised_by_id_dsp
+                      ,log_date
+                      ,due_date
+                      ,close_date
+                  from apx_lit_issues_v
+                 where issue_id = to_number(:P312_ISSUE_ID)
+                ```
+            pageItemsToSubmit: P312_ISSUE_ID
+        }
+        layout {
+            sequence: 10
+            parentRegion: @detail
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Ringkasan Issue terpilih.
+                Pattern role: Parent context (Contextual Info).
+                AI guidance: Ubah data lewat tombol Edit (form 311), bukan di region ini.
+                ```
+        }
+        componentAppearance {
+            template: @/contextual-info
+            templateOptions: [
+                #DEFAULT#
+                t-ContextualInfo--hideNulls
+                t-ContextualInfo-label--stacked
+                t-Report--hideNoPagination
+            ]
+        }
+        pagination {
+            type: showAll
+        }
+
+        column ISSUE_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column ISSUE_NO (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: No. Issue
+            }
+            layout {
+                sequence: 20
+            }
+        )
+
+        column STATUS (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Status
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column PRIORITY (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Prioritas
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+        column ENVIRONMENT (
+            reportColumnQueryId: 5
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Environment
+            }
+            layout {
+                sequence: 50
+            }
+        )
+
+        column PROJECT_ID_DSP (
+            reportColumnQueryId: 6
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Proyek
+            }
+            layout {
+                sequence: 60
+            }
+        )
+
+        column MODULE_ID_DSP (
+            reportColumnQueryId: 7
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Modul
+            }
+            layout {
+                sequence: 70
+            }
+        )
+
+        column ASSIGNED_TO_ID_DSP (
+            reportColumnQueryId: 8
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: PIC
+            }
+            layout {
+                sequence: 80
+            }
+        )
+
+        column SOURCE (
+            reportColumnQueryId: 9
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Sumber
+            }
+            layout {
+                sequence: 90
+            }
+        )
+
+        column FORM_FUNCTION (
+            reportColumnQueryId: 10
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Form / Fungsi
+            }
+            layout {
+                sequence: 100
+            }
+        )
+
+        column TITLE (
+            reportColumnQueryId: 11
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Judul
+            }
+            layout {
+                sequence: 110
+            }
+        )
+
+        column RAISED_BY_ID_DSP (
+            reportColumnQueryId: 12
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Dilaporkan Oleh
+            }
+            layout {
+                sequence: 120
+            }
+        )
+
+        column LOG_DATE (
+            reportColumnQueryId: 13
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Tanggal Log
+            }
+            layout {
+                sequence: 130
+            }
+        )
+
+        column DUE_DATE (
+            reportColumnQueryId: 14
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Target (Due On)
+            }
+            layout {
+                sequence: 140
+            }
+        )
+
+        column CLOSE_DATE (
+            reportColumnQueryId: 15
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Tanggal Tutup
+            }
+            layout {
+                sequence: 150
+            }
+        )
+
+    )
+
+    button edit-header (
+        buttonName: EDIT_HEADER
+        label: Edit
+        layout {
+            sequence: 10
+            region: @header
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 311
+                items: {
+                    P311_ISSUE_ID: &P312_ISSUE_ID.
+                }
+                clearCache: 311
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @issue-entry
+        }
+    )
+
+    dynamicAction on-dialog-closed-header (
+        name: ON_DIALOG_CLOSED_REFRESH_HEADER
+        execution {
+            sequence: 10
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: button
+            button: @edit-header
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @header
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    region child-issue-notes (
+        name: Catatan Issue
+        type: classicReport
+        source {
+            location: localDatabase
+            type: sqlQuery
+            sqlQuery:
+                ```sql
+                select note_id
+                      ,note_date
+                      ,note_by
+                      ,note_text
+                  from apx_lit_issue_notes_v
+                 where issue_id = to_number(:P312_ISSUE_ID)
+                ```
+            pageItemsToSubmit: P312_ISSUE_ID
+        }
+        orderBy {
+            type: staticValue
+            orderByClause: NOTE_ID
+        }
+        layout {
+            sequence: 20
+            parentRegion: @detail
+            slot: subRegions
+        }
+        appearance {
+            template: @/standard
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Catatan Issue milik Issue terpilih.
+                Pattern role: Child records (ISSUE_NOTES.ISSUE_ID = P312_ISSUE_ID).
+                AI guidance: Kunci baris detail ditegakkan trigger apx_lit_issue_notes_trg (lock_unless: OPEN, NEED_FIXING, RETEST, CLOSED); tombol Create hanya penanda UI.
+                ```
+        }
+        componentAppearance {
+            template: @/standard
+            templateOptions: [
+                #DEFAULT#
+                t-Report--stretch
+            ]
+        }
+        pagination {
+            type: showAll
+        }
+        messages {
+            whenNoDataFound: Belum ada Catatan Issue.
+        }
+
+        column NOTE_ID (
+            reportColumnQueryId: 1
+            derivedColumn: N
+            type: hidden
+            layout {
+                sequence: 10
+            }
+        )
+
+        column NOTE_DATE (
+            reportColumnQueryId: 2
+            derivedColumn: N
+            type: link
+            heading {
+                heading: Tanggal
+            }
+            layout {
+                sequence: 20
+            }
+            link {
+                target: {
+                    page: 321
+                    items: {
+                        P321_NOTE_ID: #NOTE_ID#
+                    }
+                    clearCache: 321
+                }
+                linkText: #NOTE_DATE#
+                linkAttributes: class="u-text-bold"
+            }
+        )
+
+        column NOTE_BY (
+            reportColumnQueryId: 3
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Dicatat Oleh
+            }
+            layout {
+                sequence: 30
+            }
+        )
+
+        column NOTE_TEXT (
+            reportColumnQueryId: 4
+            derivedColumn: N
+            type: plainText
+            heading {
+                heading: Catatan
+            }
+            layout {
+                sequence: 40
+            }
+        )
+
+    )
+
+    button create-issue-notes (
+        buttonName: CREATE_ISSUE_NOTES
+        label: Tambah
+        layout {
+            sequence: 10
+            region: @child-issue-notes
+            slot: edit
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: redirectThisApp
+            target: {
+                page: 321
+                items: {
+                    P321_ISSUE_ID: &P312_ISSUE_ID.
+                }
+                clearCache: 321
+            }
+            warnOnUnsavedChanges: doNotCheck
+        }
+        security {
+            authorizationScheme: @issue-entry
+        }
+    )
+
+    dynamicAction on-dialog-closed-create-issue-notes (
+        name: ON_DIALOG_CLOSED_REFRESH_ISSUE_NOTES
+        execution {
+            sequence: 30
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: button
+            button: @create-issue-notes
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @child-issue-notes
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    dynamicAction on-dialog-closed-issue-notes (
+        name: ON_DIALOG_CLOSED_ISSUE_NOTES
+        execution {
+            sequence: 35
+        }
+        when {
+            event: apexafterclosedialog
+            selectionType: region
+            region: @child-issue-notes
+        }
+
+        action native-refresh (
+            action: refresh
+            affectedElements {
+                selectionType: region
+                region: @child-issue-notes
+            }
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+)

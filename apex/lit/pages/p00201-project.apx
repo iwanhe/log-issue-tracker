@@ -1,0 +1,439 @@
+page 201 (
+    name: Proyek
+    alias: PROJECT
+    title: Proyek
+    pageGroup: @master-data
+    appearance {
+        pageMode: modalDialog
+        dialogTemplate: @/modal-dialog
+        templateOptions: #DEFAULT#
+    }
+    dialog {
+        chained: false
+        resizable: true
+    }
+    security {
+        authorizationScheme: @master-data
+    }
+    comments {
+        comments:
+            ```
+            ## Purpose
+            
+            Daftar proyek/aplikasi yang issue-nya dilacak (mis. CPX - KDK).
+            
+            ## When to Use
+            
+            Dibuka dari halaman list 200 (projects) untuk create/edit satu record.
+            
+            ## AI Guidance
+            
+            Form pendek; simpan dengan Create/Apply Changes. Logika validasi di database (trigger/constraint).
+            
+            ## Source
+            
+            Generated dari app.yaml entities.PROJECTS (form_style: modal). Ubah app.yaml lalu jalankan scripts/generate.sh; jangan edit file ini.
+            
+            ## Requirements
+            
+            REQ-3.2, REQ-4.1, REQ-4.2 (lihat docs/02-frs.md dan docs/traceability.md).
+            ```
+    }
+
+    region buttons (
+        name: Buttons
+        type: staticContent
+        layout {
+            sequence: 20
+            slot: dialogFooter
+        }
+        appearance {
+            template: @/buttons-container
+            templateOptions: #DEFAULT#
+        }
+        settings {
+            outputAs: text
+        }
+    )
+
+    region projects (
+        name: Proyek
+        type: form
+        source {
+            location: localDatabase
+            tableName: APX_LIT_PROJECTS
+        }
+        layout {
+            sequence: 10
+            slot: contentBody
+        }
+        appearance {
+            template: @/blank-with-attributes
+            templateOptions: #DEFAULT#
+        }
+        comments {
+            comments:
+                ```
+                Intent: Membuat dan mengubah satu record Proyek.
+                Pattern role: Single-record form (modal).
+                AI guidance: Validasi bisnis ada di trigger apx_lit_projects_trg dan package; item ini hanya UI.
+                ```
+        }
+        edit {
+            enabled: true
+            allowedOperations: [
+                add
+                update
+                delete
+            ]
+        }
+    )
+
+    pageItem P201_PROJECT_ID (
+        type: hidden
+        layout {
+            sequence: 5
+            region: @projects
+            slot: regionBody
+        }
+        source {
+            formRegion: @projects
+            column: PROJECT_ID
+            dataType: number
+            primaryKey: true
+        }
+        security {
+            sessionStateProtection: checksumRequiredSessionLevel
+        }
+    )
+
+    pageItem P201_PROJECT_CODE (
+        type: textField
+        label {
+            label: Kode Proyek
+            alignment: right
+        }
+        layout {
+            sequence: 15
+            region: @projects
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            valueRequired: true
+            maxLength: 20
+        }
+        source {
+            formRegion: @projects
+            column: PROJECT_CODE
+            dataType: varchar2
+        }
+    )
+
+    pageItem P201_PROJECT_NAME (
+        type: textField
+        label {
+            label: Nama Proyek
+            alignment: right
+        }
+        layout {
+            sequence: 25
+            region: @projects
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/required-floating
+            templateOptions: #DEFAULT#
+            width: 60
+        }
+        validation {
+            valueRequired: true
+            maxLength: 150
+        }
+        source {
+            formRegion: @projects
+            column: PROJECT_NAME
+            dataType: varchar2
+        }
+    )
+
+    pageItem P201_COMPANY (
+        type: textField
+        label {
+            label: Perusahaan
+            alignment: right
+        }
+        layout {
+            sequence: 35
+            region: @projects
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        validation {
+            maxLength: 20
+        }
+        source {
+            formRegion: @projects
+            column: COMPANY
+            dataType: varchar2
+        }
+    )
+
+    pageItem P201_START_DATE (
+        type: datePicker
+        label {
+            label: Mulai
+            alignment: right
+        }
+        layout {
+            sequence: 45
+            region: @projects
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 32
+        }
+        source {
+            formRegion: @projects
+            column: START_DATE
+            dataType: date
+        }
+    )
+
+    pageItem P201_DESCRIPTION (
+        type: textarea
+        label {
+            label: Keterangan
+            alignment: right
+        }
+        layout {
+            sequence: 55
+            region: @projects
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            width: 60
+            height: 3
+        }
+        validation {
+            maxLength: 1000
+        }
+        source {
+            formRegion: @projects
+            column: DESCRIPTION
+            dataType: varchar2
+        }
+    )
+
+    pageItem P201_ACTIVE_YN (
+        type: selectList
+        label {
+            label: Aktif
+            alignment: right
+        }
+        lov {
+            type: sharedComponent
+            lov: @yes-no
+            displayExtraValues: true
+            displayNullValue: true
+            nullDisplayValue: - Pilih -
+        }
+        layout {
+            sequence: 65
+            region: @projects
+            slot: regionBody
+            alignment: left
+        }
+        appearance {
+            template: @/optional-floating
+            templateOptions: #DEFAULT#
+            height: 1
+        }
+        source {
+            formRegion: @projects
+            column: ACTIVE_YN
+            dataType: varchar2
+        }
+        default {
+            type: static
+            staticValue: Y
+        }
+    )
+
+    button cancel (
+        buttonName: CANCEL
+        label: Cancel
+        layout {
+            sequence: 10
+            region: @buttons
+            slot: close
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            action: definedByDynamicAction
+        }
+    )
+
+    button delete (
+        buttonName: DELETE
+        label: Delete
+        layout {
+            sequence: 20
+            region: @buttons
+            slot: delete
+        }
+        appearance {
+            buttonTemplate: @/text
+            templateOptions: [
+                #DEFAULT#
+                t-Button--danger
+                t-Button--simple
+            ]
+        }
+        behavior {
+            executeValidations: false
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: delete
+            requiresConfirmation: true
+        }
+        confirmation {
+            message: &APP_TEXT$DELETE_MSG!RAW.
+            style: danger
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P201_PROJECT_ID is not null
+        }
+    )
+
+    button save (
+        buttonName: SAVE
+        label: Apply Changes
+        layout {
+            sequence: 30
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: update
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P201_PROJECT_ID is not null
+        }
+    )
+
+    button create (
+        buttonName: CREATE
+        label: Create
+        layout {
+            sequence: 40
+            region: @buttons
+            slot: next
+        }
+        appearance {
+            buttonTemplate: @/text
+            hot: true
+            templateOptions: #DEFAULT#
+        }
+        behavior {
+            warnOnUnsavedChanges: doNotCheck
+            databaseAction: insert
+        }
+        serverSideCondition {
+            type: expression
+            plsqlExpression: :P201_PROJECT_ID is null
+        }
+    )
+
+    dynamicAction on-click-cancel-close-dialog (
+        name: ON_CLICK_CANCEL_CLOSE_DIALOG
+        execution {
+            sequence: 10
+        }
+        when {
+            event: click
+            selectionType: button
+            button: @cancel
+        }
+
+        action native-dialog-cancel (
+            action: cancelDialog
+            execution {
+                sequence: 10
+                fireOnInit: false
+            }
+        )
+
+    )
+
+    process init-projects-form (
+        name: INIT_PROJECTS_FORM
+        type: formInitialization
+        formRegion: @projects
+        execution {
+            sequence: 10
+            point: beforeHeader
+        }
+        advanced {
+            executionMappingIdentifier: 900201001
+        }
+    )
+
+    process save-projects (
+        name: SAVE_PROJECTS
+        type: formAutoRowProcessing
+        formRegion: @projects
+        execution {
+            sequence: 10
+        }
+        advanced {
+            executionMappingIdentifier: 900201002
+        }
+    )
+
+    process close-dialog (
+        name: CLOSE_DIALOG
+        type: closeDialog
+        settings {
+            showSuccessMessages: true
+        }
+        execution {
+            sequence: 50
+        }
+        serverSideCondition {
+            type: requestIsContainedInValue
+            value: DELETE,SAVE,CREATE
+        }
+        advanced {
+            executionMappingIdentifier: 900201003
+        }
+    )
+
+)

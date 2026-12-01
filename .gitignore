@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+dist/
+node_modules/
+tests/e2e/playwright-report/
+tests/e2e/test-results/
+
+# Edisi APEX 23.2/24.2 adalah deliverable: tetap di-commit
+!legacy/dist/
+
+# Data nyata dari Excel (repo publik): buat lokal dengan scripts/excel_to_sql.py
+database/migration/*.sql
